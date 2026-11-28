@@ -215,3 +215,23 @@ test('Roswell and Johns Creek estimate links select each advertised service and 
   assert.deepEqual(observed, new Set(Object.keys(expected)));
   landing.window.close();
 });
+
+test('public quote links only use supported service selections', () => {
+  const services = new Map();
+  for (const filename of fs.readdirSync('.').filter(name => name.endsWith('.html'))) {
+    const source = new JSDOM(fs.readFileSync(filename, 'utf8'));
+    for (const a of source.window.document.querySelectorAll('a[href]')) {
+      const href = new URL(a.getAttribute('href'), 'https://bentos-group.com/');
+      if (href.origin !== 'https://bentos-group.com' || !/^\/free-quote(?:\.html)?$/.test(href.pathname)) continue;
+      const name = href.searchParams.get('service');
+      if (name && !services.has(name)) services.set(name, {filename, href});
+    }
+    source.window.close();
+  }
+  for (const [service, {filename, href}] of services) {
+    const quote = page('free-quote.html', href.href);
+    const fields = new quote.window.FormData(quote.window.document.getElementById('reformaForm'));
+    assert.ok(fields.getAll('Service').length, filename + ' uses an unsupported service: ' + service);
+    quote.window.close();
+  }
+});
