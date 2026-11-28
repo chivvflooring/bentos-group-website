@@ -28,3 +28,12 @@ export async function preparePhoto(file) {
     URL.revokeObjectURL(url);
   }
 }
+
+export function encodePhoto(photo) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ content: reader.result.split(',')[1] });
+    reader.onerror = reject;
+    reader.readAsDataURL(photo);
+  });
+}

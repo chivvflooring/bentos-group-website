@@ -1,3 +1,5 @@
+import { parsePhotos, photoDigests } from './intake-photos.mjs';
+import { intakeAttribution } from './referral-attribution.mjs';
 import { deliverRecordedLead, ledger, recordLead, sourcePath } from './lead-ledger.mjs';
 import { campaignValue, clean, looksLikePromotion, ownerEmail, sendLead, validEmail, validPhone } from './lead-delivery.mjs';
 
@@ -45,14 +47,21 @@ function validDate(value) {
 }
 
 function parseBody(event) {
-  if (!event.body || Buffer.byteLength(event.body, 'utf8') > MAX_BODY_BYTES) {
+  const bytes = Buffer.byteLength(event.body || '', 'utf8');
+  if (!bytes || bytes > 4_500_000) {
     throw Object.assign(new Error('Invalid request size.'), { status: 400 });
   }
   const type = (event.headers?.['content-type'] || event.headers?.['Content-Type'] || '').split(';')[0];
   if (type === 'application/json') {
-    try { return JSON.parse(event.body); }
+    let data;
+    try { data = JSON.parse(event.body); }
     catch { throw Object.assign(new Error('Invalid JSON.'), { status: 400 }); }
+    if (bytes <= MAX_BODY_BYTES || (
+      data?.['Inquiry Source Page'] === '/wishlist' && Array.isArray(data.photos) &&
+      Buffer.byteLength(JSON.stringify({ ...data, photos: undefined })) <= MAX_BODY_BYTES
+    )) return data;
   }
+  if (bytes > MAX_BODY_BYTES) throw Object.assign(new Error('Invalid request size.'), { status: 400 });
   if (type === 'application/x-www-form-urlencoded') {
     return Object.fromEntries(new URLSearchParams(event.body));
   }
@@ -88,10 +97,17 @@ export async function handler(event, _context, dependencies = {}) {
       (contact === 'Email' && !email) || (['Phone call', 'Text message'].includes(contact) && !phone)) {
     return response(400, { error: 'Please provide a name, project city or ZIP, and valid contact details.' });
   }
+  const source = sourcePath(data['Inquiry Source Page']);
+  const wishList = source === '/wishlist';
+  let attachments = [];
+  if (wishList && data.photos !== undefined) {
+    try { attachments = parsePhotos(data.photos, 'project'); }
+    catch (error) { return response(400, { error: error.message }); }
+  }
   const date = clean(data['Preferred Showroom Date']);
   const time = clean(data['Preferred Showroom Time (America/New_York)']);
   const selectedServices = clean(data.Service).split(/\r?\n/).filter(Boolean);
-  if ((date && !validDate(date)) || (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) ||
+  if ((wishList && selectedServices.length !== 1) || (date && !validDate(date)) || (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) ||
       selectedServices.some(service => !serviceOptions.some(option => option.toLowerCase() === service.toLowerCase()))) {
     return response(400, { error: 'Check your selected services and preferred showroom date or time.' });
   }
@@ -130,17 +146,21 @@ export async function handler(event, _context, dependencies = {}) {
     html: `<h1>New website quote request</h1><table style="border-collapse:collapse">${htmlRows}</table><p>Source: Bento’s Group estimate form</p>`
   };
   if (email) payload.reply_to = email;
+  if (attachments.length) payload.attachments = attachments;
 
   try {
     const store = ledger(event, dependencies);
+    if (wishList && !store) return response(503, { error: 'Application storage is temporarily unavailable.' });
+    const attribution = await intakeAttribution(store, env.LEAD_LEDGER_KEY, data);
     const lead = store && await recordLead(store, env.LEAD_LEDGER_KEY, {
-      kind: 'quote', name, email, phone, location, contact: contact || 'No preference',
+      ...attribution, kind: 'quote', name, email, phone, location, contact: contact || 'No preference',
       categories: selectedServices.length ? selectedServices : ['Project consultation'],
       scope: clean(data['Project Description']), campaign: tag,
-      source: sourcePath(data['Inquiry Source Page']),
+      source,
       reportedSource: clean(data['Customer Reported Discovery'], 100),
-      test: email === ownerEmail, followUpConsent: false, projectDetails: Object.fromEntries(revision)
-    }, revision);
+      test: email === ownerEmail, followUpConsent: false, projectDetails: Object.fromEntries(revision),
+      ...(wishList ? { photoCount: attachments.length } : {})
+    }, wishList ? [...revision, source, photoDigests(attachments)] : revision);
     const {reference, duplicate} = await deliverRecordedLead({
       store, lead, notify: deliveryKey => sendLead('quote', payload, {...dependencies, deliveryKey})
     });

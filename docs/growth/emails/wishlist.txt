@@ -1,0 +1,45 @@
+Love the home you live in
+
+Hi {{{contact.first_name|there}}},
+
+A room that needs painting, floors that could use refinishing, or a few repairs you’ve been putting off. Tell us which project you’d like to tackle first and how to reach you. We’ll review your wish list and talk through next steps.
+
+Start my wish list
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=project_request
+
+Start with a specific project
+
+Painting
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=painting&service=painting
+
+Flooring or refinishing
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=flooring&service=flooring
+
+Small repairs
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=repairs&service=repairs
+
+Decks and porches
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=decks&service=decks
+
+Kitchen remodeling
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=kitchen&service=kitchen
+
+Bathroom remodeling
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=bathroom&service=bathroom
+
+Basement finishing
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=basement&service=basement
+
+Several projects or a larger renovation
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=full-renovation&service=full-renovation
+
+You can add project photos to your wish list.
+
+Questions? Reply to this email or call (678) 571-7028.
+
+Bento’s Group | CHIVV Flooring
+910 Deerfield Crossing Drive
+Alpharetta, GA 30005
+
+Unsubscribe from marketing emails
+{{{RESEND_UNSUBSCRIBE_URL}}}

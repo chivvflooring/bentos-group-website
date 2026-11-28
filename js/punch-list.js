@@ -1,4 +1,4 @@
-import { MAX_PHOTOS, MAX_ORIGINAL_BYTES, preparePhoto } from './repair-photos.js';
+import { MAX_PHOTOS, MAX_ORIGINAL_BYTES, preparePhoto, encodePhoto } from './repair-photos.js';
 import {services,estimate} from './punch-pricing.js';
 const form=document.querySelector('#repair-form'),container=document.querySelector('#services'),status=document.querySelector('#status'),photoInput=document.querySelector('#repair-photos');
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
@@ -72,15 +72,6 @@ clearPhotos.addEventListener('click', () => {
   photoInput.focus();
 });
 
-function encode(photo) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ content: reader.result.split(',')[1] });
-    reader.onerror = reject;
-    reader.readAsDataURL(photo);
-  });
-}
-
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (sending) return;
@@ -108,7 +99,7 @@ form.addEventListener('submit', async event => {
   let timer;
   let accepted = false;
   try {
-    const attachments = await Promise.all(photos.map(encode));
+    const attachments = await Promise.all(photos.map(encodePhoto));
     const controller = new AbortController();
     timer = setTimeout(() => controller.abort(), 25000);
     const response = await fetch('/.netlify/functions/punch-list', {
@@ -116,6 +107,10 @@ form.addEventListener('submit', async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...data, items: selected, photos: attachments,
         details: document.querySelector('#details').value,
+        referralCode: params.getAll('ref').length === 1 ? params.get('ref') : '',
+        utmId: params.get('utm_id') || '',
+        utmContent: params.get('utm_content') || '',
+        utmTerm: params.get('utm_term') || '',
         campaignTag: window.bentosCampaign || '',
         campaign: params.get('utm_campaign') || '',
         source: params.get('utm_source') || '',
@@ -132,6 +127,7 @@ form.addEventListener('submit', async event => {
     button.textContent = 'Request sent';
     if (response.status === 201 && body.reference) {
       const ownerTest = data.email.trim().toLowerCase() === 'charlesbgroup@gmail.com';
+      if (!ownerTest) window.bentosTrack?.('form_submit');
       window.bentosTrack?.(ownerTest ? 'punch_list_test_success' : 'punch_list_submitted');
     }
   } catch (error) {
@@ -152,4 +148,5 @@ form.addEventListener('input', event => {
   if (form.dataset.started) return;
   form.dataset.started = 'true';
   window.bentosTrack?.('punch_list_started');
+  window.bentosTrack?.('form_start');
 });

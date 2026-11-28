@@ -1,6 +1,11 @@
 // Bento's Group GA4 property supplied by the owner.
 (function () {
-  if (!['bentos-group.com', 'www.bentos-group.com'].includes(location.hostname) || window.bentosAnalyticsReady) return;
+  const previewFlag = new URLSearchParams(location.search).getAll('ga4_qa');
+  const preview = location.hostname === 'deploy-preview-126--bentos-group-test.netlify.app' &&
+    previewFlag.length === 1 && previewFlag[0] === '1' &&
+    /^\/(?:wishlist|referral)(?:\.html)?\/?$/.test(location.pathname);
+  if ((!preview && !['bentos-group.com', 'www.bentos-group.com'].includes(location.hostname)) ||
+      window.bentosAnalyticsReady) return;
   window.bentosAnalyticsReady = true;
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
@@ -11,11 +16,12 @@
     if (saved === 'accept' || saved === 'reject') choice = saved;
   } catch (_) { /* Storage may be unavailable; ask again next visit. */ }
   function consentValue() { return choice === 'accept' ? 'granted' : 'denied'; }
+  if (preview) window.bentosPreviewAnalyticsConsent = () => choice === 'accept';
   // Set defaults before loading Google's tag. Denied mode limits tags to
   // consent-aware, cookieless measurement until a visitor chooses.
   window.gtag('consent', 'default', {
     analytics_storage: consentValue(),
-    ad_storage: consentValue(),
+    ad_storage: preview ? 'denied' : consentValue(),
     ad_user_data: 'denied',
     ad_personalization: 'denied',
     wait_for_update: 500
@@ -36,6 +42,7 @@
   try { referrer = document.referrer ? new URL(document.referrer).origin : ''; } catch (_) {}
   window.gtag('js', new Date());
   window.gtag('config', 'G-XRBMTBNP58', {
+    ...(preview ? { send_page_view: false, debug_mode: true } : {}),
     page_location: page,
     page_referrer: referrer,
     allow_google_signals: false,
@@ -51,7 +58,7 @@
     try { window.localStorage.setItem(choiceKey, value); } catch (_) {}
     window.gtag('consent', 'update', {
       analytics_storage: consentValue(),
-      ad_storage: consentValue(),
+      ad_storage: preview ? 'denied' : consentValue(),
       ad_user_data: 'denied',
       ad_personalization: 'denied'
     });
