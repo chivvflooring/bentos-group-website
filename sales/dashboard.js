@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const access = $('access');
 const update = $('update');
 const stage = update.elements.stage;
+const issueReferral = $('issue-referral');
 
 let token = '';
 let selectedId = '';
@@ -17,12 +18,15 @@ function reset() {
   $('lock').hidden = true;
   for (const id of ['metrics', 'breakdowns', 'projects', 'lead', 'status']) $(id).replaceChildren();
   update.reset();
+  issueReferral.reset();
+  $('issued-link').value = '';
+  $('referral-result').hidden = true;
 }
 
-async function api(query = {}, data) {
+async function api(query = {}, data, method = data ? 'PATCH' : 'GET') {
   const response = await fetch('/.netlify/functions/lead-operations?' + new URLSearchParams(query), {
     headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-    method: data ? 'PATCH' : 'GET',
+    method,
     body: data && JSON.stringify(data),
     cache: 'no-store',
     redirect: 'error',
@@ -102,6 +106,7 @@ async function openProject(id) {
     ['Email', lead.email], ['Phone', lead.phone], ['Preferred contact', lead.contact], ['Scope', lead.scope],
     ['Source page or campaign', lead.utmSource || lead.campaign || lead.source],
     ['Customer-reported discovery', lead.reportedSource],
+    ['Referral roster ID', lead.referral?.partnerId], ['Referral review status', lead.referral?.status],
     ['Staff-classified channel', lead.channel], ['First human response', lead.firstResponseAt],
     ['Response time', lead.firstResponseAt ? Math.round((Date.parse(lead.firstResponseAt) - Date.parse(lead.receivedAt)) / 60_000) + ' minutes' : null],
     ['Last follow-up', lead.lastFollowUpAt],
@@ -144,6 +149,26 @@ access.addEventListener('submit', event => {
   token = access.elements.token.value;
   access.reset();
   run(load);
+});
+issueReferral.addEventListener('submit', event => {
+  event.preventDefault();
+  const submit = issueReferral.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  $('issued-link').value = '';
+  $('referral-result').hidden = true;
+  run(async () => {
+    try {
+      const {path} = await api({view: 'referral-code'}, {partnerId: issueReferral.elements.partnerId.value}, 'POST');
+      if (typeof path !== 'string' || !/^\/referral\?ref=[a-f0-9]{32}$/.test(path)) throw new Error('Referral link was not confirmed');
+      $('issued-link').value = new URL(path, location.origin).href;
+      $('referral-result').hidden = false;
+      $('issued-link').focus();
+      $('issued-link').select();
+    } finally {
+      submit.disabled = false;
+    }
+  });
 });
 $('lock').addEventListener('click', reset);
 window.addEventListener('pagehide', reset);

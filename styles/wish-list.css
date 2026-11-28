@@ -1,0 +1,13 @@
+.wish-list{max-width:1100px;margin:0 auto;padding:clamp(1rem,4vw,3rem);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(1.25rem,4vw,3.5rem);align-items:start}
+.wish-list h1{line-height:1.1;margin:0 0 .75rem}
+.wish-list form{display:grid;gap:.55rem;padding:clamp(1rem,3vw,1.75rem);background:#edf2eb;border-radius:1rem}
+.wish-list label{display:block;font-weight:650}
+.wish-list input,.wish-list select,.wish-list textarea{width:100%;min-height:44px;padding:.6rem;border:1px solid #62766a;border-radius:.35rem;background:#fff;color:#182c22;font:inherit}
+.wish-list button{min-height:44px;justify-self:start;margin-top:.4rem;cursor:pointer}
+.wish-list details{padding:.55rem 0}
+.wish-list figure{margin:0}
+.wish-list figure img{width:100%;height:auto;display:block;border-radius:1rem}
+.wish-list figcaption{padding-top:.5rem}
+.wish-trap{position:absolute;left:-10000px}
+#referral-link{width:100%;max-width:40rem;font:inherit}
+@media(max-width:720px){.wish-list{grid-template-columns:1fr}}

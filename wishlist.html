@@ -3,35 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your Home Improvement Wish List | Bento’s Group</title>
-  <meta name="description" content="Fresh paint, worn floors, loose trim or a deck that needs attention? Tell us which items you’d like to tackle and where the work is located.">
+  <meta name="referrer" content="strict-origin">
+  <title>Home Improvement Wish List | Bento’s Group North Atlanta</title>
+  <meta name="description" content="Tell Bento’s Group what you want to improve. Start with painting, flooring, hardwood refinishing or repairs, and request a conversation about your North Atlanta home.">
   <link rel="canonical" href="https://bentos-group.com/wishlist">
   <link rel="icon" href="/assets/favicons/favicon.ico">
   <link rel="stylesheet" href="/styles/service-areas.css">
-  <link rel="stylesheet" href="/styles/lead-actions.css">
-  <style>
-    .campaign-request {display:inline-flex;align-items:center;min-height:48px;padding:.65rem 1.15rem;border-radius:.35rem;background:#2c5531;color:#fff;font-weight:700}
-    .campaign-request:focus-visible {outline:2px solid currentColor;outline-offset:4px}
-  </style>
+  <link rel="stylesheet" href="/styles/wish-list.css">
+  <script src="/js/analytics.js"></script>
+  <script src="/js/lead-events.js" defer></script>
+  <script src="/js/wish-list.js" type="module"></script>
 </head>
 <body data-disable-lead-bar="true">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="/" aria-label="Bento’s Group home"><img src="/assets/svgs/bentos-group-combination-mark.svg" alt="Bento’s Group" width="210" height="72"></a>
-    <nav aria-label="Primary navigation"><a href="/painting">Painting</a><a href="/gallery">Projects</a><a href="/service-areas">Service areas</a></nav>
+    <a class="brand" href="/"><img src="/assets/svgs/bentos-group-combination-mark.svg" alt="Bento’s Group" width="210" height="72"></a>
+    <nav aria-label="Primary navigation"><a href="/gallery">Projects</a><a href="/service-areas">Service areas</a><a href="tel:+16785717028">Call us</a></nav>
   </header>
-  <main id="main-content">
-    <section class="hero">
-      <div>
-        <h1>Your Home Improvement Wish List</h1>
-        <p>Fresh paint, worn floors, loose trim or a deck that needs attention? Tell us which items you’d like to tackle and where the work is located.</p>
-        <p>Ideas to include: interior and exterior painting, hardwood refinishing, new flooring, drywall touch-ups and deck repairs.</p>
-        <p><a class="campaign-request" href="/free-quote?campaign=home-improvement-wishlist&amp;source=wishlist&amp;service=repairs">Request a project</a></p>
-      </div>
+  <main id="main-content" class="wish-list">
+    <section>
+      <h1>Home Improvement Wish List</h1>
+      <p>What would you like to improve first? Tell us what you have in mind and how to reach you. We’ll review the request and discuss the next step.</p>
+      <form id="reformaForm" action="/.netlify/functions/quote" method="post">
+        <input type="hidden" name="Inquiry Source Page" value="/wishlist">
+        <input type="text" class="wish-trap" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label for="first-project">What would you like to work on first?</label>
+        <select name="Service" id="first-project" required>
+          <option value="">Choose a project</option><option value="painting">Interior, exterior or cabinet painting</option>
+          <option value="Flooring">Flooring or hardwood refinishing</option><option value="Handyman / Repair">Small repairs or touch-ups</option>
+          <option value="Decks &amp; Porches">Deck or porch</option><option value="Kitchen Remodeling">Kitchen remodeling</option>
+          <option value="Bathroom Remodeling">Bathroom remodeling</option><option value="Basement Remodeling">Basement finishing</option>
+          <option value="Full Renovation">Several projects or a larger renovation</option>
+        </select>
+        <label for="client-name">Your name</label><input id="client-name" name="Name" autocomplete="name" required minlength="2" maxlength="120">
+        <label for="project-location">Project city or ZIP</label><input id="project-location" name="Location" autocomplete="postal-code" required minlength="2" maxlength="160">
+        <label for="wish-contact">How should we contact you?</label>
+        <select id="wish-contact" name="Preferred Contact Method"><option>Email</option><option>Text message</option><option>Phone call</option></select>
+        <div id="wish-email"><label for="client-email">Email address</label><input id="client-email" name="Email" type="email" autocomplete="email" required maxlength="254"></div>
+        <div id="wish-phone" hidden><label for="client-phone">Phone number</label><input id="client-phone" name="Phone" type="tel" autocomplete="tel" disabled maxlength="60"></div>
+        <details><summary>Add other projects or timing (optional)</summary><label for="wish-notes">Project notes</label><textarea id="wish-notes" name="Project Description" rows="3" maxlength="2000"></textarea></details>
+        <button class="primary-button" type="submit">Send my wish list</button>
+        <p>By submitting, you agree we may contact you about this request.</p>
+        <p id="wish-status" role="status" tabindex="-1"></p>
+      </form>
+      <p><a href="/free-quote?source=wishlist&amp;service=repairs">Use the detailed estimate form</a> · <a href="/punch-list">Send repair photos</a> · <a href="tel:+16785717028">Call (678) 571-7028</a></p>
     </section>
+    <aside aria-label="Completed work">
+      <figure><img src="/assets/images/projects/portfolio/tiled-deck-surface/photo-2-960.webp" width="960" height="1280" alt="Completed tiled deck with white railings"><figcaption>Completed Bento’s Group project · Tiled deck renovation</figcaption></figure>
+      <p>Serving Alpharetta, Johns Creek, Roswell, Sandy Springs, Dunwoody and Buckhead.</p>
+      <p><a href="/gallery">See completed work and project details</a></p>
+    </aside>
   </main>
-  <footer><p>© 2026 Bento’s Group · Alpharetta, Georgia</p><div><a href="/services">Services</a><a href="/contact">Contact</a></div></footer>
-  <script src="/js/analytics.js"></script>
-  <script src="/js/lead-events.js" defer></script>
 </body>
 </html>

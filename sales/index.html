@@ -21,6 +21,14 @@
     <h2>Last 30 days</h2>
     <dl id="metrics"></dl>
     <div id="breakdowns"></div>
+    <section aria-labelledby="referral-heading">
+      <h2 id="referral-heading">Issue a customer referral link</h2>
+      <form id="issue-referral">
+        <label>Private roster ID <input name="partnerId" required maxlength="64" pattern="[A-Za-z0-9_\-]{1,64}" autocomplete="off"></label>
+        <button type="submit">Generate referral link</button>
+      </form>
+      <p id="referral-result" hidden><label>Shareable link <input id="issued-link" type="url" readonly></label></p>
+    </section>
     <h2>Website projects</h2>
     <form id="period">
       <label>Intake month <input type="month" name="month" required></label>

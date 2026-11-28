@@ -7,6 +7,7 @@
     ['holiday-home-refresh', 'Holiday Home Refresh — Email'],
     ['love-the-home-email', 'Love the home you live in — Email'],
     ['home-improvement-wishlist', 'Home Improvement Wish List — Email'],
+    ['friends-neighbors-email', 'Friends & Neighbors — Email'],
     ['customer-referral', 'Customer referral — Project estimate'],
     ['painting-email-photo', 'Painting email — Photo request'],
     ['painting-email-consultation', 'Painting email — Consultation'],
@@ -57,6 +58,7 @@
         return values.length === 1 && values[0] === value;
       });
   const emailCampaigns = new Map([
+    ['friends_neighbors_email', 'friends-neighbors-email'],
     ['home_improvement_wishlist', 'home-improvement-wishlist'],
     ['holiday_home_refresh', 'holiday-home-refresh'],
     ['love_the_home_nov2026', 'love-the-home-email']
@@ -138,7 +140,7 @@
   const allowed = new Set(['form_start', 'form_submit', 'call_click', 'referral_landing', 'estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_cta_click', 'punch_list_started', 'punch_list_submitted', 'punch_list_test_success', 'punch_list_submit_error']);
   const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
-  const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'other']);
+  const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'painting', 'repairs', 'decks', 'other']);
   window.bentosTrack = function (event, details = {}) {
     if (!allowed.has(event)) return;
     const pathname = window.location.pathname;
@@ -149,7 +151,10 @@
     if (campaignId) params.bentos_campaign = campaignId;
     if (services.has(details.project_service)) params.project_service = details.project_service;
     if (topics.has(details.interest_topic)) params.interest_topic = details.interest_topic;
-    if (event === 'generate_lead' && leadCategories.has(details.lead_category)) params.lead_category = details.lead_category;
+    if (event === 'generate_lead') {
+      if (leadCategories.has(details.lead_category)) params.lead_category = details.lead_category;
+      if (/^\/wishlist(?:[.]html)?\/?$/.test(page)) params.application_type = 'wish_list';
+    }
     if (event === 'estimate_form_error' && ['validation', 'delivery'].includes(details.error_type)) params.error_type = details.error_type;
     if (event === 'punch_list_submit_error' && ['timeout', 'delivery'].includes(details.error_type)) params.error_type = details.error_type;
     window.dataLayer.push({ event, ...params });
@@ -195,7 +200,7 @@
           window.bentosTrack('booking_click', { project_service: link.dataset.bookingService });
         } else if (url.origin === window.location.origin && /^\/punch-list(?:\.html)?\/?$/.test(url.pathname)) {
           window.bentosTrack('punch_list_cta_click');
-        } else if (url.origin === window.location.origin && /^\/free-quote(?:\.html)?\/?$/.test(url.pathname)) {
+        } else if (url.origin === window.location.origin && /^\/(?:free-quote|wishlist)(?:\.html)?\/?$/.test(url.pathname)) {
           const values = url.searchParams.getAll('service');
           window.bentosTrack('estimate_cta_click', { project_service: values.length === 1 ? values[0] : undefined });
         }
