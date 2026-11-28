@@ -2,10 +2,32 @@ What’s on your Home Improvement Wish List?
 
 Start with one thing you’d like to change
 
+Hi {{{contact.first_name|there}}},
+
 A room that needs painting, floors that could use refinishing, or a few repairs you’ve been putting off. Tell us which project you’d like to tackle first and how to reach you. We’ll review your wish list and talk through next steps.
 
 Start my wish list
 https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=project_request
+
+Start with a specific project
+
+Painting
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=painting&service=painting
+
+Flooring or refinishing
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=flooring&service=flooring
+
+Small repairs
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=repairs&service=repairs
+
+Decks and porches
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=decks&service=decks
+
+Kitchen remodeling
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=kitchen&service=kitchen
+
+Bathroom remodeling
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=bathroom&service=bathroom
 
 Send repair photos instead
 https://bentos-group.com/punch-list?campaign=home-improvement-wishlist

@@ -20,6 +20,19 @@ const categories = new Map([
   ['Decks & Porches', 'decks'], ['Kitchen Remodeling', 'kitchens'], ['Bathroom Remodeling', 'bathrooms'],
   ['Basement Remodeling', 'renovations'], ['Full Renovation', 'renovations']
 ]);
+const campaignProjects = new Map([
+  ['painting', 'painting'],
+  ['flooring', 'Flooring'],
+  ['repairs', 'Handyman / Repair'],
+  ['decks', 'Decks & Porches'],
+  ['kitchen', 'Kitchen Remodeling'],
+  ['bathroom', 'Bathroom Remodeling']
+]);
+const service = new URLSearchParams(window.location.search).get('service');
+if (campaignProjects.has(service)) {
+  form.elements.Service.value = campaignProjects.get(service);
+}
+
 window.bentosLeadCategory = wishForm => categories.get(wishForm.elements.Service.value) || 'other';
 
 form.addEventListener('submit', async event => {

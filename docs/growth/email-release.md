@@ -25,3 +25,19 @@ Use **Bento’s Group | CHIVV Flooring <hello@bentos-group.com>** as the adverti
 On November 28 the most recent sent customer campaign and the current Thanksgiving draft both used the existing **Holiday Refresh Corrected — Nov 14 2026** segment. That segment contained 43 unique contacts. The provider returned no current global unsubscribe flags in the segment, four distinct broadcast unsubscribe records across the three sent broadcasts, and six current suppressions. None matched the 43 selected contacts by normalized email. This is a read-only snapshot. Recheck against new opt-outs, private/manual records and permission provenance before any send approval.
 
 The 43 contacts also show opt_out for each of the nine existing private topics. These topics default to opt_out and there is no dedicated Wish List topic. The existing segment had no matching records in the global exclusion comparison, but this does not establish topic consent or authorize a broadcast. Keep the audience on hold pending campaign-specific permission review.
+
+### Wish List integration and approval
+
+The review creative uses three finished-project photographs from the existing site. All three original-site JPEG URLs returned HTTP 200. The repository evidence identifies the published files and their projects. The owner still needs to confirm the original capture or rights record and permission for this advertising placement.
+
+| Original website file under `assets/images/projects/` | Project evidence |
+| --- | --- |
+| `deck-tiled-after.jpg` | [Tiled deck before-and-after case study](https://bentos-group.com/gallery#project-tiled-deck-surface) and existing Wish List creative |
+| `checkerboard-floor.jpg` | [Original checkerboard entry photograph](https://bentos-group.com/assets/images/projects/checkerboard-floor.jpg) and the source recorded in [project photo refresh](../project-photo-refresh-oct11.md) |
+| `bathroom-black-tub.jpg` | [Bathroom project evidence](https://bentos-group.com/bathroom-shower-remodeling-sandy-springs-ga#photo-heading), which identifies this as an original Bento’s Group photograph and makes no location claim |
+
+The HTML and plain text use Resend Broadcasts’ [documented contact-name fallback and unsubscribe tokens](https://resend.com/docs/api-reference/broadcasts/create-broadcast). Use the PR’s Netlify host for internal form checks and the canonical host in the release creative. Production `/wishlist` returned HTTP 404 on November 28. Keep the campaign gated until the approved production deployment serves the route.
+
+A fresh read of the 43 selected Resend contacts found 43 unique addresses, zero global contact opt-outs, and zero matches against the six current suppressions or the three sent broadcasts’ four unsubscribe and two permanent-bounce records. Those broadcasts returned zero complaint and suppressed-recipient rows. Private and cross-provider opt-outs and Wish List marketing permission remain approval items.
+
+For the staff seed, use only the two designated internal inboxes. Check the named and missing-name cases, links, monitored Reply-To and native mobile rendering. Use a dedicated disposable seed contact for a real unsubscribe action so the staff inboxes’ marketing preferences are preserved. Keep the customer audience on hold pending the owner’s approval and the completed seed test.
