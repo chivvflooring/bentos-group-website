@@ -13,7 +13,7 @@ for (const [page,source] of [['index','home'],['gallery','gallery']]) {
       let href = new URL(link.getAttribute('href'),'https://bentos-group.com');
       let expectedPage = page==='index'?'/':'/gallery';
       if (href.pathname !== '/free-quote') {
-        assert.ok(['/cabinet-renovation', '/painting', '/decks'].includes(href.pathname));
+        assert.ok(['/cabinet-renovation', '/painting', '/decks', '/hardwood-floor-refinishing', '/wishlist'].includes(href.pathname));
         expectedPage = href.pathname;
         const landing = new JSDOM(fs.readFileSync(href.pathname.slice(1)+'.html','utf8'));
         const request = landing.window.document.querySelector('main a[href^="/free-quote"]');
@@ -26,7 +26,7 @@ for (const [page,source] of [['index','home'],['gallery','gallery']]) {
       assert.equal(href.pathname,'/free-quote');
       const form = new JSDOM(fs.readFileSync('free-quote.html','utf8'),{url:href.href,runScripts:'outside-only'});
       for (const script of form.window.document.querySelectorAll('script:not([src])')) form.window.eval(script.textContent);
-      const expected = {'new-construction':'New Construction',flooring:'Flooring',kitchen:'Kitchen Remodeling',bathroom:'Bathroom Remodeling',painting:'painting',decks:'Decks & Porches'}[href.searchParams.get('service')];
+      const expected = {'new-construction':'New Construction',flooring:'Flooring',kitchen:'Kitchen Remodeling',bathroom:'Bathroom Remodeling',painting:'painting',decks:'Decks & Porches',repairs:'Handyman / Repair'}[href.searchParams.get('service')];
       assert.equal(form.window.document.querySelector('input[name="Service"]:checked').value,expected);
       assert.equal(form.window.document.querySelector('input[name="Inquiry Source Page"]').value,expectedPage);
       assert.equal(form.window.document.querySelectorAll('input[required]').length,3);

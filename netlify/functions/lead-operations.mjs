@@ -1,3 +1,4 @@
+import { issueReferral } from '../lib/referral-attribution.mjs';
 import { authorized, json, ledger, stages, updateLead } from '../lib/lead-ledger.mjs';
 
 const monthFormat = new Intl.DateTimeFormat('en-CA', {year: 'numeric', month: '2-digit', timeZone: 'America/New_York'});
@@ -159,15 +160,30 @@ export async function handler(event, _context, deps = {}) {
       }
       return json(200, await report(store, month));
     }
+    if (event.httpMethod === 'POST' && query.view === 'referral-code') {
+      if (Buffer.byteLength(event.body || '') > 1024) return json(413, {error: 'Payload too large'});
+      let data;
+      try { data = JSON.parse(event.body || ''); } catch { return json(400, {error: 'Invalid JSON'}); }
+      if (typeof data?.partnerId !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(data.partnerId) ||
+        typeof env.LEAD_LEDGER_KEY !== 'string' || env.LEAD_LEDGER_KEY.length < 32) {
+        return json(400, {error: 'An internal partner ID and configured ledger are required'});
+      }
+      const code = await issueReferral(store, env.LEAD_LEDGER_KEY, data.partnerId);
+      return json(201, {path: '/referral?ref=' + code});
+    }
     if (event.httpMethod !== 'PATCH') return json(405, {error: 'Method not allowed'});
     if (Buffer.byteLength(event.body || '') > 4_096) return json(413, {error: 'Payload too large'});
     let data;
     try { data = JSON.parse(event.body || ''); } catch { return json(400, {error: 'Invalid JSON'}); }
     if (typeof data?.id !== 'string' || !/^[a-f0-9]{64}$/.test(data.id)) return json(400, {error: 'Invalid lead ID'});
     const validStage = stages.includes(data.stage);
-    if (!validStage && !['exclude', 'stop-follow-up', 'classify', 'followed-up', 'responded', 'closeout'].includes(data.stage)) return json(400, {error: 'Invalid stage'});
+    if (!validStage && !['exclude', 'stop-follow-up', 'classify', 'followed-up', 'responded', 'closeout', 'review-referral'].includes(data.stage)) return json(400, {error: 'Invalid stage'});
     if (data.stage === 'classify' && (!channels.includes(data.channel) || typeof data.repeatCustomer !== 'boolean')) {
       return json(400, {error: 'Select a channel and customer type'});
+    }
+    if (data.stage === 'review-referral' && (!['eligible', 'declined'].includes(data.decision) ||
+      (data.decision === 'eligible' && (!Number.isSafeInteger(data.cents) || data.cents < 1 || data.cents > 1_000_000)))) {
+      return json(400, {error: 'A review decision and valid eligible reward amount are required'});
     }
     const now = new Date();
     const at = data.at === undefined ? now : new Date(data.at);
@@ -183,6 +199,13 @@ export async function handler(event, _context, deps = {}) {
       if (data.stage === 'exclude') return {...lead, excluded: true};
       if (data.stage === 'stop-follow-up') return {...lead, followUpStopped: true};
       if (lead.test || lead.excluded || !lead.notificationId || at < new Date(lead.receivedAt)) return lead;
+      if (data.stage === 'review-referral') {
+        if (!lead.referral || lead.referral.status !== 'pending_review') return lead;
+        if (data.decision === 'eligible' && (!lead.closeout || lead.repeatCustomer || lead.channel !== 'referral' ||
+          at < new Date(lead.closeout.at) || data.cents > lead.closeout.jobRevenueCents - lead.closeout.directCostCents)) return lead;
+        return {...lead, referral: {...lead.referral, status: data.decision, reviewedAt: at.toISOString(),
+          ...(data.decision === 'eligible' ? {rewardCents: data.cents} : {})}};
+      }
       if (data.stage === 'classify') return {...lead, channel: data.channel, repeatCustomer: data.repeatCustomer};
       if (data.stage === 'responded') return lead.firstResponseAt ? lead : {...lead, firstResponseAt: at.toISOString()};
       if (data.stage === 'followed-up') return {...lead, lastFollowUpAt: at.toISOString()};
@@ -198,6 +221,12 @@ export async function handler(event, _context, deps = {}) {
       return {...lead, milestones: {...lead.milestones, [data.stage]: lead.milestones[data.stage] || at.toISOString()}};
     });
     if (!updated) return json(404, {error: 'Lead not found'});
+    if (data.stage === 'review-referral') {
+      const same = updated.referral?.status === data.decision &&
+        (data.decision === 'declined' || updated.referral.rewardCents === data.cents);
+      return same ? json(200, {id: updated.id, referral: updated.referral}) :
+        json(409, {error: 'Referral review could not be recorded'});
+    }
     const recorded = data.stage === 'closeout' ? updated.closeout?.jobRevenueCents === data.jobRevenueCents &&
       updated.closeout?.directCostCents === data.directCostCents : data.stage === 'classify' ? updated.channel === data.channel && updated.repeatCustomer === data.repeatCustomer :
       data.stage === 'responded' ? updated.firstResponseAt :

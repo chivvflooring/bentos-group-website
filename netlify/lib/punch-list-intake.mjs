@@ -1,3 +1,4 @@
+import { intakeAttribution } from './referral-attribution.mjs';
 import { createHash } from 'node:crypto';
 import { deliverRecordedLead, ledger, recordLead } from './lead-ledger.mjs';
 import { services, estimate } from '../../js/punch-pricing.js';
@@ -92,10 +93,14 @@ export async function handler(event, _context, deps = {}) {
 
   try {
     const store = ledger(event, deps);
+    const attribution = await intakeAttribution(store, env.LEAD_LEDGER_KEY, {
+      ref: data.referralCode, utm_source: data.source, utm_medium: data.medium, utm_campaign: data.campaign,
+      utm_id: data.utmId, utm_content: data.utmContent, utm_term: data.utmTerm
+    });
     const photoDigests = attachments.map(({content}) =>
       createHash('sha256').update(content, 'base64').digest('hex')).sort();
     const lead = store && await recordLead(store, env.LEAD_LEDGER_KEY, {
-      kind: 'punch-list', name, email, phone, location: zip, contact,
+      ...attribution, kind: 'punch-list', name, email, phone, location: zip, contact,
       categories: data.items.map(item => item.id),
       scope: [details, ...items.sort()].join('\n'), source: '/punch-list',
       campaign: campaignValue(data.campaignTag) || campaignValue(data.campaign),

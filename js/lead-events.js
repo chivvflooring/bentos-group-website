@@ -6,6 +6,7 @@
   const campaigns = new Map([
     ['holiday-home-refresh', 'Holiday Home Refresh — Email'],
     ['love-the-home-email', 'Love the home you live in — Email'],
+    ['home-improvement-wishlist', 'Home Improvement Wish List — Email'],
     ['customer-referral', 'Customer referral — Project estimate'],
     ['painting-email-photo', 'Painting email — Photo request'],
     ['painting-email-consultation', 'Painting email — Consultation'],
@@ -56,6 +57,7 @@
         return values.length === 1 && values[0] === value;
       });
   const emailCampaigns = new Map([
+    ['home_improvement_wishlist', 'home-improvement-wishlist'],
     ['holiday_home_refresh', 'holiday-home-refresh'],
     ['love_the_home_nov2026', 'love-the-home-email']
   ]);
@@ -95,7 +97,33 @@
     } catch (_) { /* Leave invalid or non-page links unchanged. */ }
   }
 
+  const intakeKeys = ['ref', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_content', 'utm_term'];
+  const attribution = new Map();
+  for (const key of intakeKeys) {
+    const values = landingParams.getAll(key);
+    const pattern = key === 'ref' ? /^[a-f0-9]{32}$/i : /^[a-z0-9_-]{1,100}$/i;
+    if (values.length === 1 && pattern.test(values[0])) attribution.set(key, values[0]);
+  }
+
+  function decorateIntakeLink(link) {
+    if (!attribution.size || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !/^\/(?:referral|wishlist|free-quote|punch-list)(?:\.html)?$/.test(url.pathname)) return;
+    for (const [key, value] of attribution) {
+      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+    }
+    link.setAttribute('href', url.pathname + url.search + url.hash);
+  }
+
   function addCampaignContext() {
+    const quote = document.getElementById('reformaForm');
+    for (const [name, value] of attribution) {
+      if (!quote) break;
+      const input = document.createElement('input');
+      input.type = 'hidden'; input.name = name; input.value = value;
+      quote.appendChild(input);
+    }
+    document.querySelectorAll('a[href]').forEach(decorateIntakeLink);
     if (!campaignId) return;
     document.querySelectorAll('a[href]').forEach(decorateCampaignLink);
     const form = document.getElementById('reformaForm');
@@ -107,7 +135,7 @@
     }
   }
 
-  const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_cta_click', 'punch_list_started', 'punch_list_submitted', 'punch_list_test_success', 'punch_list_submit_error']);
+  const allowed = new Set(['form_start', 'form_submit', 'call_click', 'referral_landing', 'estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_cta_click', 'punch_list_started', 'punch_list_submitted', 'punch_list_test_success', 'punch_list_submit_error']);
   const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
   const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'other']);
@@ -143,6 +171,7 @@
     const email = form.querySelector('#client-email')?.value.trim().toLowerCase() || '';
     const testLabel = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
     const ownerTest = testLabel.startsWith('SYSTEM TEST NOT A CUSTOMER BENTO QA') && email === 'charlesbgroup@gmail.com';
+    if (!ownerTest) window.bentosTrack('form_submit');
     window.bentosTrack(ownerTest ? 'quote_test_success' : 'generate_lead', {
       lead_category: window.bentosLeadCategory?.(form) || 'other'
     });
@@ -151,8 +180,12 @@
     const link = event.target.closest?.('a[href]');
     if (!link) return;
     decorateCampaignLink(link);
+    decorateIntakeLink(link);
     const href = link.getAttribute('href');
-    if (href.startsWith('tel:')) window.bentosTrack('phone_click');
+    if (href.startsWith('tel:')) {
+      window.bentosTrack('phone_click');
+      window.bentosTrack('call_click');
+    }
     else if (href.startsWith('sms:')) window.bentosTrack('text_click');
     else if (href.startsWith('mailto:')) window.bentosTrack('email_click');
     else {
@@ -222,7 +255,7 @@
   function addProjectPlanner() {
     if (document.querySelector('.project-planner') || document.body?.dataset.disableLeadBar === 'true') return;
     const path = window.location.pathname.toLowerCase().replace(/\.html$/, '');
-    if (/^\/(free-quote|404|admin)(\/|$)/.test(path)) return;
+    if (['/', '/index', '/wishlist', '/referral'].includes(path) || /^\/(free-quote|404|admin)(\/|$)/.test(path)) return;
 
     const planner = document.createElement('aside');
     planner.className = 'project-planner';
@@ -274,6 +307,7 @@
       if (started || !event.target.matches('input:not([type=hidden]):not([name=_honey]), select, textarea')) return;
       started = true;
       window.bentosTrack('estimate_form_start');
+      window.bentosTrack('form_start');
     }
     form.addEventListener('input', recordStart);
     form.addEventListener('change', recordStart);
@@ -296,6 +330,7 @@
     addMobileLeadActions();
     addProjectPlanner();
     addCampaignContext();
+    if (/^\/referrals?(?:\.html)?\/?$/.test(location.pathname)) window.bentosTrack('referral_landing');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addLeadTools, { once: true });
   else addLeadTools();

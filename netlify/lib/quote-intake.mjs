@@ -1,3 +1,4 @@
+import { intakeAttribution } from './referral-attribution.mjs';
 import { deliverRecordedLead, ledger, recordLead, sourcePath } from './lead-ledger.mjs';
 import { campaignValue, clean, looksLikePromotion, ownerEmail, sendLead, validEmail, validPhone } from './lead-delivery.mjs';
 
@@ -133,8 +134,9 @@ export async function handler(event, _context, dependencies = {}) {
 
   try {
     const store = ledger(event, dependencies);
+    const attribution = await intakeAttribution(store, env.LEAD_LEDGER_KEY, data);
     const lead = store && await recordLead(store, env.LEAD_LEDGER_KEY, {
-      kind: 'quote', name, email, phone, location, contact: contact || 'No preference',
+      ...attribution, kind: 'quote', name, email, phone, location, contact: contact || 'No preference',
       categories: selectedServices.length ? selectedServices : ['Project consultation'],
       scope: clean(data['Project Description']), campaign: tag,
       source: sourcePath(data['Inquiry Source Page']),

@@ -277,3 +277,38 @@ test('production and hosted preview cannot silently use the other ledger namespa
   assert.throws(() => ledger(preview, {env: {LEAD_LEDGER_KEY: 'short'}}), /storage key/);
   assert.equal(ledger(preview, {env: {}}), null);
 });
+
+test('referral codes are private and one reward decision is recorded after a reviewed closeout', async () => {
+  const store = new MemoryStore();
+  const deps = {env: {...env, LEAD_LEDGER_KEY: 's'.repeat(32)}, store,
+    fetch: async () => Response.json({id: providerReference})};
+  const issue = token => operations(operation('POST', {view: 'referral-code'}, {partnerId: 'partner-1'}, token), {}, deps);
+  assert.equal((await issue(env.LEAD_OPERATIONS_READ_TOKEN)).statusCode, 401);
+  const issued = await issue(env.LEAD_OPERATIONS_TOKEN);
+  assert.equal(issued.statusCode, 201);
+  const ref = new URL(body(issued).path, 'https://example.com').searchParams.get('ref');
+  const request = {httpMethod:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({
+    Name:'Example Customer', Location:'Roswell, GA', Email:'fixture@example.com', 'Preferred Contact Method':'Email',
+    Service:'Flooring', 'Inquiry Source Page':'/referral', ref, utm_source:'resend', utm_content:'private@example.com'
+  })};
+  assert.equal((await quote(request, {}, deps)).statusCode, 201);
+  assert.equal((await quote(request, {}, deps)).statusCode, 202);
+  assert.ok(!JSON.stringify([...store.rows]).includes(ref));
+  const id = [...store.rows.keys()].find(key => key.startsWith('leads/')).split('/')[1];
+  const lead = await store.get('leads/' + id);
+  assert.deepEqual(lead.utm, {utm_source:'resend'});
+  assert.deepEqual(lead.referral, {partnerId:'partner-1', status:'pending_review'});
+  const patch = (stage, fields) => operations(operation('PATCH', {}, {id, stage, ...fields}), {}, deps);
+  const eligible = {decision:'eligible', cents:2500};
+  assert.equal((await patch('review-referral', eligible)).statusCode, 409);
+  assert.equal((await patch('classify', {channel:'referral', repeatCustomer:false})).statusCode, 200);
+  assert.equal((await patch('signed')).statusCode, 200);
+  assert.equal((await patch('closeout', {jobRevenueCents:100000, directCostCents:80000})).statusCode, 200);
+  assert.equal((await patch('review-referral', {decision:'eligible', cents:30000})).statusCode, 409);
+  const decisions = await Promise.all([patch('review-referral', eligible), patch('review-referral', eligible)]);
+  for (const decision of decisions) {
+    assert.equal(decision.statusCode, 200);
+    assert.equal(body(decision).referral.rewardCents, 2500);
+  }
+  assert.equal((await patch('review-referral', {decision:'declined'})).statusCode, 409);
+});
