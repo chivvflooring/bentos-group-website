@@ -319,3 +319,42 @@ test('referral codes are private and one reward decision is recorded after a rev
   }
   assert.equal((await patch('review-referral', {decision:'declined'})).statusCode, 409);
 });
+
+test('the Wish List requires private storage, saves campaign attribution and notifies once with photos', async () => {
+  const store = new MemoryStore();
+  const content = Buffer.from([255, 216, 255, 224, 255, 217]).toString('base64');
+  const data = {
+    Name: 'Internal control', Location: 'Alpharetta, GA', Service: 'Basement Remodeling',
+    Phone: '555-010-0123', 'Preferred Contact Method': 'Text message',
+    'Inquiry Source Page': '/wishlist', 'Campaign Tag': 'home-improvement-wishlist',
+    utm_source: 'resend', utm_medium: 'email', utm_campaign: 'home_improvement_wishlist',
+    utm_content: 'basement', photos: [{content}]
+  };
+  const request = fields => ({
+    httpMethod: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(fields)
+  });
+  const notifications = [];
+  const fetch = async (_url, options) => {
+    notifications.push(JSON.parse(options.body));
+    return Response.json({id: providerReference});
+  };
+  assert.equal((await quote(request(data), {}, {env: {RESEND_API_KEY: env.RESEND_API_KEY}, fetch})).statusCode, 503);
+  assert.equal((await quote(request({...data, photos: [{content: 'invalid'}]}), {}, {env, store, fetch})).statusCode, 400);
+  assert.equal(notifications.length, 0);
+  const accepted = await quote(request(data), {}, {env, store, fetch});
+  assert.equal(accepted.statusCode, 201);
+  assert.deepEqual(body(accepted), {ok: true});
+  assert.equal((await quote(request(data), {}, {env, store, fetch})).statusCode, 202);
+  assert.equal(notifications.length, 1);
+  assert.deepEqual(notifications[0].attachments, [{filename: 'project-1.jpg', content}]);
+  const key = [...store.rows.keys()].find(path => path.startsWith('leads/'));
+  const record = await store.get(key);
+  assert.equal(record.source, '/wishlist');
+  assert.equal(record.photoCount, 1);
+  assert.deepEqual(record.utm, {
+    utm_source: 'resend', utm_medium: 'email',
+    utm_campaign: 'home_improvement_wishlist', utm_content: 'basement'
+  });
+  assert.equal(record.notificationId, providerReference);
+  assert.ok(!JSON.stringify(record).includes(content));
+});

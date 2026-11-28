@@ -141,6 +141,7 @@
   const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
   const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'painting', 'repairs', 'decks', 'other']);
+  const previewEvents = new Set(['referral_landing', 'form_start', 'form_submit', 'call_click', 'text_click']);
   window.bentosTrack = function (event, details = {}) {
     if (!allowed.has(event)) return;
     const pathname = window.location.pathname;
@@ -159,7 +160,9 @@
     if (event === 'punch_list_submit_error' && ['timeout', 'delivery'].includes(details.error_type)) params.error_type = details.error_type;
     window.dataLayer.push({ event, ...params });
     if (window.bentosAnalyticsReady && typeof window.gtag === 'function') {
-      window.gtag('event', event, { send_to: 'G-XRBMTBNP58', ...params });
+      const previewConsent = window.bentosPreviewAnalyticsConsent;
+      if (previewConsent && (!previewConsent() || !previewEvents.has(event))) return;
+      window.gtag('event', event, { send_to: 'G-XRBMTBNP58', ...params, ...(previewConsent ? { debug_mode: true } : {}) });
       // The existing Ads conversion imports this event. Send it only after
       // provider acceptance, never from a success URL or a contact-button click.
       if (event === 'generate_lead') {
@@ -176,6 +179,10 @@
     const email = form.querySelector('#client-email')?.value.trim().toLowerCase() || '';
     const testLabel = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
     const ownerTest = testLabel.startsWith('SYSTEM TEST NOT A CUSTOMER BENTO QA') && email === 'charlesbgroup@gmail.com';
+    if (window.bentosPreviewAnalyticsConsent) {
+      if (ownerTest) window.bentosTrack('form_submit');
+      return;
+    }
     if (!ownerTest) window.bentosTrack('form_submit');
     window.bentosTrack(ownerTest ? 'quote_test_success' : 'generate_lead', {
       lead_category: window.bentosLeadCategory?.(form) || 'other'

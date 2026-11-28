@@ -1,6 +1,4 @@
-What’s on your Home Improvement Wish List?
-
-Start with one thing you’d like to change
+Love the home you live in
 
 Hi {{{contact.first_name|there}}},
 
@@ -29,8 +27,13 @@ https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaig
 Bathroom remodeling
 https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=bathroom&service=bathroom
 
-Send repair photos instead
-https://bentos-group.com/punch-list?campaign=home-improvement-wishlist
+Basement finishing
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=basement&service=basement
+
+Several projects or a larger renovation
+https://bentos-group.com/wishlist?utm_source=resend&utm_medium=email&utm_campaign=home_improvement_wishlist&utm_content=full-renovation&service=full-renovation
+
+You can add project photos to your wish list.
 
 Questions? Reply to this email or call (678) 571-7028.
 

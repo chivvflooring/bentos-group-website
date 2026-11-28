@@ -1,8 +1,7 @@
 import { intakeAttribution } from './referral-attribution.mjs';
-import { createHash } from 'node:crypto';
 import { deliverRecordedLead, ledger, recordLead } from './lead-ledger.mjs';
 import { services, estimate } from '../../js/punch-pricing.js';
-import { MAX_PHOTOS, MAX_PHOTO_BYTES } from '../../js/repair-photos.js';
+import { parsePhotos, photoDigests } from './intake-photos.mjs';
 import { campaignValue, clean, looksLikePromotion, ownerEmail, sendLead, validEmail, validPhone } from './lead-delivery.mjs';
 
 
@@ -13,23 +12,6 @@ const reply = (statusCode, body) => ({
 });
 const timingOptions = ['Flexible', 'Before the holidays', 'Within 2 weeks', 'Within a month'];
 const contactOptions = ['No preference', 'Phone call', 'Text message', 'Email'];
-
-function parsePhotos(photos) {
-  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS) throw new Error('Choose up to 5 photos.');
-  return photos.map((photo, index) => {
-    const content = photo?.content;
-    if (typeof content !== 'string' || content.length > 4 * Math.ceil(MAX_PHOTO_BYTES / 3)) {
-      throw new Error('One photo is too large. Please reselect it or send your list without photos.');
-    }
-    const bytes = Buffer.from(content, 'base64');
-    if (bytes.toString('base64') !== content ||
-        !bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ||
-        !bytes.subarray(-2).equals(Buffer.from([255, 217]))) {
-      throw new Error('A photo could not be read. Please reselect it or send your list without photos.');
-    }
-    return { filename: `repair-${index + 1}.jpg`, content };
-  });
-}
 
 export async function handler(event, _context, deps = {}) {
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed.' });
@@ -71,7 +53,7 @@ export async function handler(event, _context, deps = {}) {
     return reply(400, { error: 'Select at least one repair and check the quantities.' });
   }
   let attachments;
-  try { attachments = parsePhotos(data.photos); }
+  try { attachments = parsePhotos(data.photos, 'repair'); }
   catch (error) { return reply(400, { error: error.message }); }
 
   const env = deps.env || process.env;
@@ -97,8 +79,6 @@ export async function handler(event, _context, deps = {}) {
       ref: data.referralCode, utm_source: data.source, utm_medium: data.medium, utm_campaign: data.campaign,
       utm_id: data.utmId, utm_content: data.utmContent, utm_term: data.utmTerm
     });
-    const photoDigests = attachments.map(({content}) =>
-      createHash('sha256').update(content, 'base64').digest('hex')).sort();
     const lead = store && await recordLead(store, env.LEAD_LEDGER_KEY, {
       ...attribution, kind: 'punch-list', name, email, phone, location: zip, contact,
       categories: data.items.map(item => item.id),
@@ -106,7 +86,7 @@ export async function handler(event, _context, deps = {}) {
       campaign: campaignValue(data.campaignTag) || campaignValue(data.campaign),
       utmSource: campaignValue(data.source), utmMedium: campaignValue(data.medium),
       test: email === ownerEmail, followUpConsent: true, timing, photoCount: attachments.length
-    }, [contact, timing, photoDigests]);
+    }, [contact, timing, photoDigests(attachments)]);
     const {reference, duplicate} = await deliverRecordedLead({
       store, lead,
       notify: deliveryKey => sendLead('punch-list', {

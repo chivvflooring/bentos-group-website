@@ -54,9 +54,20 @@ export function combineRepeatedFormDataValues(formData) {
   return formData;
 }
 
-export async function sendFormSubmit(action, formData, fetchImpl = fetch, timeoutMs = 15000) {
+export function sendFormSubmit(action, formData, fetchImpl = fetch, timeoutMs = 15000) {
   combineRepeatedFormDataValues(formData);
-  const request = submissionRequest(action, formData);
+  return sendSubmission(submissionRequest(action, formData), fetchImpl, timeoutMs);
+}
+
+export function sendPhotoForm(action, formData, photos) {
+  return sendSubmission({
+    url: action,
+    body: JSON.stringify({ ...Object.fromEntries(formData), photos }),
+    headers: { Accept: "application/json", "Content-Type": "application/json" }
+  }, fetch, 25000);
+}
+
+async function sendSubmission(request, fetchImpl, timeoutMs) {
   const controller = new AbortController();
   let timer;
   const timeout = new Promise((_, reject) => {

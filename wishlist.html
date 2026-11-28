@@ -22,8 +22,11 @@
   </header>
   <main id="main-content" class="wish-list">
     <section>
-      <h1>Home Improvement Wish List</h1>
-      <p>What would you like to improve first? Tell us what you have in mind and how to reach you. We’ll review the request and discuss the next step.</p>
+      <div class="wish-intro">
+        <p class="wish-kicker">Bento’s Group · Home improvement wish list</p>
+        <h1>Love the home you live in</h1>
+        <p>From fresh paint and refinished floors to a kitchen, bath or basement update, tell us what you’d like to improve. We’ll review your request and discuss the next step.</p>
+      </div>
       <form id="reformaForm" action="/.netlify/functions/quote" method="post">
         <input type="hidden" name="Inquiry Source Page" value="/wishlist">
         <input type="text" class="wish-trap" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -42,11 +45,19 @@
         <div id="wish-email"><label for="client-email">Email address</label><input id="client-email" name="Email" type="email" autocomplete="email" required maxlength="254"></div>
         <div id="wish-phone" hidden><label for="client-phone">Phone number</label><input id="client-phone" name="Phone" type="tel" autocomplete="tel" disabled maxlength="60"></div>
         <details><summary>Add other projects or timing (optional)</summary><label for="wish-notes">Project notes</label><textarea id="wish-notes" name="Project Description" rows="3" maxlength="2000"></textarea></details>
+        <details>
+          <summary>Add project photos (optional)</summary>
+          <label for="wish-photos">Choose photos</label>
+          <p id="wish-photo-help">Up to five images, each under 20 MB. You can apply without photos.</p>
+          <input id="wish-photos" type="file" accept="image/*,.heic,.heif" multiple aria-describedby="wish-photo-help wish-photo-status">
+          <p id="wish-photo-status" role="status"></p>
+          <button type="button" class="wish-clear-photos" id="wish-clear-photos" hidden>Remove selected photos</button>
+        </details>
         <button class="primary-button" type="submit">Send my wish list</button>
         <p>By submitting, you agree we may contact you about this request.</p>
         <p id="wish-status" role="status" tabindex="-1"></p>
       </form>
-      <p><a href="/free-quote?source=wishlist&amp;service=repairs">Use the detailed estimate form</a> · <a href="/punch-list">Send repair photos</a> · <a href="tel:+16785717028">Call (678) 571-7028</a></p>
+      <p><a href="/free-quote?source=wishlist&amp;service=repairs">Use the detailed estimate form</a> · <a href="sms:+16785717028">Text us</a> · <a href="tel:+16785717028">Call (678) 571-7028</a></p>
     </section>
     <aside aria-label="Completed work">
       <figure><img src="/assets/images/projects/portfolio/tiled-deck-surface/photo-2-960.webp" width="960" height="1280" alt="Completed tiled deck with white railings"><figcaption>Completed Bento’s Group project · Tiled deck renovation</figcaption></figure>
