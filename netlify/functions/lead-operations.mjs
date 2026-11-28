@@ -34,6 +34,16 @@ async function emailEvents(store, id) {
   return blobs.map(({key}) => key.split('/').at(-1));
 }
 
+async function deliveryEvidence(store, providerReference) {
+  const types = (await emailEvents(store, providerReference)).filter(type => mailTypes.includes(type));
+  const events = await Promise.all(types.map(async type => {
+    const record = await store.get(`mail/${providerReference}/${type}`, {type: 'json'});
+    return {type, at: record?.at};
+  }));
+  return {providerReference: providerReference || null,
+    events: events.filter(event => event.at).sort((a, b) => a.at.localeCompare(b.at))};
+}
+
 export async function report(store, month, now = Date.now()) {
   const cutoff = now - 30 * 86_400_000;
   const withinWindow = value => Date.parse(value) >= cutoff && Date.parse(value) <= now;
@@ -104,7 +114,7 @@ export async function report(store, month, now = Date.now()) {
     if (!inMonth && !recent) continue;
     if (inMonth) result.received++;
     if (inMonth && !lead.notificationId) result.pendingNotification++;
-    const source = lead.utmSource || lead.campaign || lead.source || lead.kind;
+    const source = lead.utm?.utm_source || lead.utmSource || lead.campaign || lead.source || lead.kind;
     if (inMonth) sources.set(source, (sources.get(source) || 0) + 1);
     for (const [name, id] of [['notification', lead.notificationId], ['acknowledgment', lead.acknowledgmentId]]) {
       if (!id) continue;
@@ -140,7 +150,13 @@ export async function handler(event, _context, deps = {}) {
       if (query.id) {
         if (!/^[a-f0-9]{64}$/.test(query.id)) return json(400, {error: 'Invalid lead ID'});
         const lead = await store.get('leads/' + query.id, {type: 'json'});
-        return lead ? json(200, lead) : json(404, {error: 'Lead not found'});
+        if (!lead) return json(404, {error: 'Lead not found'});
+        if (query.view !== 'reconciliation') return json(200, lead);
+        const [notification, acknowledgment] = await Promise.all([
+          deliveryEvidence(store, lead.notificationId), deliveryEvidence(store, lead.acknowledgmentId)
+        ]);
+        return json(200, {id: lead.id, receivedAt: lead.receivedAt, referral: lead.referral || null,
+          notification, acknowledgment});
       }
       if (query.view === 'follow-up') {
         const eligible = [];

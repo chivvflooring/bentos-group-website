@@ -14,6 +14,14 @@ No provider drafts or marketing audiences were activated by adding these templat
 
 ## Home Improvement Wish List
 
-[Broadcast HTML draft](emails/wishlist.html). After owner approval of the mailing address, sender and monitored Reply-To, use the existing Resend Broadcasts workflow with a dedicated staff seed segment. Use the title as the subject and include the tagged Wish List URL and native unsubscribe variable in the plain-text version. Select an approved permissioned audience and honor suppression before any separately approved send. A Wish List or estimate request does not add anyone to an audience. PR #41 remains the existing separate subscription work.
+[Broadcast HTML draft](emails/wishlist.html). With the approved mailing address, sender and monitored Reply-To, use the existing Resend Broadcasts workflow with a dedicated staff seed segment. Use the title as the subject and include the tagged Wish List URL and native unsubscribe variable in the plain-text version. Select an approved permissioned audience and honor suppression before any separately approved send. A Wish List or estimate request does not add anyone to an audience. PR #41 remains the existing separate subscription work.
 
 Keep the public contact address on its current routing until an authorized external message and reply confirm reliable incoming delivery to hello@bentos-group.com. Existing outbound samples establish sending only. Add Manus creative when its source files, usage rights and campaign labels are available.
+
+### Wish List sender and audience reconciliation
+
+Use **Bento’s Group | CHIVV Flooring <hello@bentos-group.com>** as the advertising From and **charlesbgroup@gmail.com** as Reply-To. The approved business mailing address and telephone appear in the [HTML](emails/wishlist.html) and [plain text](emails/wishlist.txt). The finished deck photograph resolves on the production domain. The tagged landing URL requires the approved site release before distribution.
+
+On November 28 the most recent sent customer campaign and the current Thanksgiving draft both used the existing **Holiday Refresh Corrected — Nov 14 2026** segment. That segment contained 43 unique contacts. The provider returned no current global unsubscribe flags in the segment, four distinct broadcast unsubscribe records across the three sent broadcasts, and six current suppressions. None matched the 43 selected contacts by normalized email. This is a read-only snapshot. Recheck against new opt-outs, private/manual records and permission provenance before any send approval.
+
+The 43 contacts also show opt_out for each of the nine existing private topics. These topics default to opt_out and there is no dedicated Wish List topic. The existing segment had no matching records in the global exclusion comparison, but this does not establish topic consent or authorize a broadcast. Keep the audience on hold pending campaign-specific permission review.

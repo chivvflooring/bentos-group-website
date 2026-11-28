@@ -90,6 +90,13 @@ test('ledger deduplicates equivalent quotes and reports signed, paid and deliver
   assert.equal((await events(mailEvent('delivered'), {}, deps)).statusCode, 204);
   assert.equal((await events(mailEvent('clicked'), {}, deps)).statusCode, 204);
   assert.equal((await events(mailEvent('clicked', providerReference, 'msg_234567'), {}, deps)).statusCode, 204);
+  const reconciliation = {id, view: 'reconciliation'};
+  assert.equal((await operations(operation('GET', reconciliation, null, env.LEAD_OPERATIONS_READ_TOKEN), {}, deps)).statusCode, 401);
+  const evidence = body(await operations(operation('GET', reconciliation), {}, deps));
+  assert.equal(evidence.notification.providerReference, providerReference);
+  assert.deepEqual(evidence.notification.events.map(event => event.type).sort(), ['clicked', 'delivered']);
+  assert.deepEqual(evidence.acknowledgment, {providerReference: null, events: []});
+  assert.doesNotMatch(JSON.stringify(evidence), /private@example.com|https:\/\//);
   const badSignature = mailEvent('bounced');
   badSignature.body += ' ';
   assert.equal((await events(badSignature, {}, deps)).statusCode, 400);
