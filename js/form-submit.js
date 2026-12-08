@@ -19,12 +19,22 @@ export function formSubmitAjaxUrl(action) {
   return url.toString();
 }
 
-export function submissionRequest(action, formData) {
+export function submissionRequest(action, formData, photos = []) {
   const url = formSubmitAjaxUrl(action);
   const target = new URL(url);
   const isFormSubmit = target.hostname === "formsubmit.co";
   if (isFormSubmit || !formData || typeof formData.entries !== "function") {
     return { url, body: formData, headers: { Accept: "application/json" } };
+  }
+
+  // Photos need a JSON body; text-only requests keep the simpler form encoding.
+  if (Array.isArray(photos) && photos.length > 0) {
+    const fields = Object.fromEntries(Array.from(formData.entries()).filter(([, value]) => typeof value === "string"));
+    return {
+      url,
+      body: JSON.stringify({ ...fields, photos }),
+      headers: { Accept: "application/json", "Content-Type": "application/json" }
+    };
   }
 
   return {
@@ -54,9 +64,9 @@ export function combineRepeatedFormDataValues(formData) {
   return formData;
 }
 
-export async function sendFormSubmit(action, formData, fetchImpl = fetch, timeoutMs = 15000) {
+export async function sendFormSubmit(action, formData, fetchImpl = fetch, timeoutMs = 15000, photos = []) {
   combineRepeatedFormDataValues(formData);
-  const request = submissionRequest(action, formData);
+  const request = submissionRequest(action, formData, photos);
   const controller = new AbortController();
   let timer;
   const timeout = new Promise((_, reject) => {

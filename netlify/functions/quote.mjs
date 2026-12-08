@@ -2,6 +2,11 @@ const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
 const OWNER_EMAIL = 'charlesbgroup@gmail.com';
 const SENDER = "Bento's Group Website <leads@bentos-group.com>";
 const MAX_BODY_BYTES = 20_000;
+// Photos are shrunk in the browser first; these limits keep requests well
+// under Netlify's 6 MB function limit.
+const MAX_PHOTO_BODY_BYTES = 4_600_000;
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 3_400_000;
 const ALLOWED_FIELDS = [
   'Name', 'Location', 'Phone', 'Email', 'Preferred Contact Method', 'Best Contact Time',
   'Customer Reported Discovery', 'Service', 'Square Footage', 'Project Description',
@@ -11,7 +16,10 @@ const ALLOWED_FIELDS = [
   'Showroom Appointment Request', 'Preferred Showroom Date',
   'Preferred Showroom Time (America/New_York)', 'Showroom Alternative Times and Notes',
   'Custom Home Lot Status', 'Custom Home Plans Status', 'Custom Home Size Sq Ft',
-  'Custom Home Budget Scope'
+  'Custom Home Budget Scope',
+  // Where the visitor came from, so each lead can be matched to its source.
+  'Inquiry Source Page', 'Campaign Source', 'Campaign Tag', 'Campaign Label',
+  'Link Source', 'Referring Website'
 ];
 
 function response(statusCode, body) {
@@ -39,10 +47,11 @@ function validEmail(value) {
 }
 
 function parseBody(event) {
-  if (!event.body || Buffer.byteLength(event.body, 'utf8') > MAX_BODY_BYTES) {
-    throw Object.assign(new Error('Invalid request size.'), { status: 400 });
-  }
   const type = (event.headers?.['content-type'] || event.headers?.['Content-Type'] || '').split(';')[0];
+  const limit = type === 'application/json' ? MAX_PHOTO_BODY_BYTES : MAX_BODY_BYTES;
+  if (!event.body || Buffer.byteLength(event.body, 'utf8') > limit) {
+    throw Object.assign(new Error('Invalid request size.'), { status: event.body ? 413 : 400 });
+  }
   if (type === 'application/json') {
     try { return JSON.parse(event.body); }
     catch { throw Object.assign(new Error('Invalid JSON.'), { status: 400 }); }
@@ -51,6 +60,29 @@ function parseBody(event) {
     return Object.fromEntries(new URLSearchParams(event.body));
   }
   throw Object.assign(new Error('Unsupported request format.'), { status: 415 });
+}
+
+function photoAttachments(photos) {
+  if (photos === undefined || photos === null) return [];
+  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS) {
+    throw Object.assign(new Error('Please send up to 5 photos.'), { status: 400 });
+  }
+  let total = 0;
+  return photos.map((photo, index) => {
+    const content = typeof photo?.content === 'string' ? photo.content : '';
+    if (!content || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) {
+      throw Object.assign(new Error('One of the photos could not be read.'), { status: 400 });
+    }
+    const bytes = Buffer.from(content, 'base64');
+    total += bytes.length;
+    if (total > MAX_PHOTO_BYTES) throw Object.assign(new Error('Photos are too large.'), { status: 413 });
+    let ext;
+    if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) ext = 'jpg';
+    else if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) ext = 'png';
+    else if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') ext = 'webp';
+    else throw Object.assign(new Error('Please use JPG, PNG or WebP photos.'), { status: 400 });
+    return { filename: `project-photo-${index + 1}.${ext}`, content };
+  });
 }
 
 function submittedFields(data) {
@@ -87,7 +119,12 @@ export async function handler(event, _context, dependencies = {}) {
     return response(503, { error: 'Quote delivery is temporarily unavailable.' });
   }
 
+  let attachments;
+  try { attachments = photoAttachments(data.photos); }
+  catch (error) { return response(error.status || 400, { error: error.message }); }
+
   const fields = submittedFields(data);
+  if (attachments.length) fields.push(['Photos', `${attachments.length} attached`]);
   const services = clean(data.Service, 300) || 'Project consultation';
   const subject = `Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${location}`;
   const text = [
@@ -108,6 +145,7 @@ export async function handler(event, _context, dependencies = {}) {
     html: `<h1>New website quote request</h1><table style="border-collapse:collapse">${htmlRows}</table><p>Source: Bento’s Group estimate form</p>`
   };
   if (email) payload.reply_to = email;
+  if (attachments.length) payload.attachments = attachments;
 
   let providerResponse;
   try {
@@ -131,6 +169,6 @@ export async function handler(event, _context, dependencies = {}) {
     return response(502, { error: 'Quote delivery is temporarily unavailable.' });
   }
 
-  console.info('Website quote notification accepted.', { service: services.slice(0, 100), hasEmail: Boolean(email) });
+  console.info('Website quote notification accepted.', { service: services.slice(0, 100), hasEmail: Boolean(email), photos: attachments.length });
   return response(201, { ok: true });
 }

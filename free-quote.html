@@ -65,6 +65,28 @@
         .quote-contact-options a:hover { background:#eef6ef; }
         .quote-contact-options a:focus-visible { outline:3px solid #1e293b; outline-offset:3px; }
         .service-specific[hidden] { display:none; }
+        .service-picker { margin-top:0; }
+        .legend-note { display:block; font-weight:400; font-size:.95rem; color:#475569; margin-top:4px; }
+        .service-buttons { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+        @media (max-width:760px) { .service-buttons { grid-template-columns:repeat(2,1fr); } .service-btn span { min-height:54px; font-size:.98rem; } }
+        .service-btn { position:relative; display:block; cursor:pointer; }
+        .service-btn input { position:absolute; opacity:0; width:1px; height:1px; }
+        .service-btn span { display:flex; align-items:center; justify-content:center; text-align:center; min-height:58px; padding:10px 12px; border:2px solid #cbd5e1; background:#fff; font-weight:600; font-size:1.02rem; line-height:1.25; transition:all .15s ease; }
+        .service-btn:hover span { border-color:var(--blueprint-green); }
+        .service-btn input:focus-visible + span { outline:3px solid #1e293b; outline-offset:2px; }
+        .service-btn input:checked + span { background:var(--blueprint-green); border-color:var(--blueprint-green); color:#fff; }
+        .service-btn input:checked + span::before { content:"✓"; margin-right:8px; }
+        .more-services { margin-top:12px; }
+        .more-services summary { padding:8px 0; font-size:.95rem; }
+        .photo-upload { margin:20px 0; padding:16px; border:2px dashed #94a3b8; background:#f8fafc; }
+        .photo-upload label.photo-pick { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 18px; background:#fff; border:2px solid var(--blueprint-green); color:var(--blueprint-green); font-weight:600; cursor:pointer; margin-top:8px; }
+        .photo-upload input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
+        .photo-upload input[type=file]:focus-visible + label.photo-pick { outline:3px solid #1e293b; outline-offset:2px; }
+        .photo-previews { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+        .photo-previews figure { position:relative; width:84px; height:84px; }
+        .photo-previews img { width:84px; height:84px; object-fit:cover; border:1px solid #cbd5e1; }
+        .photo-previews button { position:absolute; top:-8px; right:-8px; width:28px; height:28px; border-radius:50%; border:0; background:#1e293b; color:#fff; cursor:pointer; font-size:14px; line-height:28px; }
+        #photo-status { margin-top:8px; font-size:.9rem; line-height:1.4; }
         .focus-note { margin:0 0 1rem; padding:12px; border-left:4px solid var(--blueprint-green); background:#eef6ef; }
         .text-photos { display:inline-block; margin-top:14px; padding:10px 14px; border:1px solid currentColor; font-weight:600; }
         @media (max-width:640px) { .form-grid{grid-template-columns:1fr}.full-row{grid-column:span 1}.blueprint-canvas{padding:28px 18px}.header-section{flex-direction:column;align-items:flex-start;gap:10px}.status-badge{text-align:left} }
@@ -79,10 +101,25 @@
     <a class="back-btn" href="/" aria-label="Back to Bento’s Group">❮</a>
     <div class="scroll-container"><div class="blueprint-canvas"><div class="blueprint-border"></div>
         <header class="header-section"><div class="header-title"><span class="tech-label">Bento’s Group · North Atlanta</span><h1>Request Your Estimate</h1></div></header>
-        <p style="margin-bottom:1rem;line-height:1.6">Start with your name, project city or ZIP, and your preferred way to hear from us. Measurements, budget and project details are optional.</p>
+        <p style="margin-bottom:1rem;line-height:1.6">Pick what you need, then tell us your name, project city or ZIP, and how to reach you. Photos, measurements and budget are optional.</p>
         <p style="margin-bottom:1.5rem;line-height:1.6"><a href="https://www.google.com/maps/search/?api=1&query=Bento%27s%20Group%20Construction%20CHIVV%20Flooring&query_place_id=ChIJMZqmpDSd9YgRtpdKVZnWEsc" target="_blank" rel="noopener noreferrer">Read our Google customer reviews</a> · <a href="tel:+16785717028">Call (678) 571-7028</a></p>
         <form id="reformaForm" action="/.netlify/functions/quote" method="POST">
             <input type="hidden" name="_captcha" value="false"><input type="hidden" name="_next" id="nextField"><input type="hidden" name="_template" value="table"><input type="hidden" name="_subject" value="New Quote Request"><input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+            <fieldset class="service-picker"><legend>What can we help with? <span class="legend-note">Tap everything that applies. You can pick more than one.</span></legend>
+                <div class="service-buttons">
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Painting"><span>Painting</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Decks &amp; Porches"><span>Decks &amp; porches</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Exterior Repairs"><span>Exterior repairs</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Gutters"><span>Gutters</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Kitchen Remodeling"><span>Kitchens</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Bathroom Remodeling"><span>Bathrooms &amp; showers</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Basement Remodeling"><span>Basements</span></label>
+                    <label class="service-btn"><input type="checkbox" name="Service" value="Flooring"><span>Flooring</span></label>
+                </div>
+                <details id="more-services" class="more-services"><summary>More services (new construction, additions, roofing, hardscaping...)</summary><div class="services-grid">
+                    <label class="checkbox-item"><input type="checkbox" name="Service" value="Handyman / Repair">Handyman / Repairs</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Full Renovation">Full Renovation</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Home Addition">Home Addition</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Roofing">Roofing</label><label class="checkbox-item"><input type="checkbox" name="Service" value="outdoor">Pavers &amp; Hardscaping</label><label class="checkbox-item"><input type="checkbox" name="Service" value="New Construction">New Construction</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Site Development">Land / Site Development</label>
+                </div></details>
+            </fieldset>
             <fieldset><legend>Your project contact</legend><div class="form-grid">
                 <div class="input-group"><label for="client-name" class="tech-label">Full Name *</label><input type="text" id="client-name" name="Name" class="form-control" autocomplete="name" placeholder="Your name" required></div>
                 <div class="input-group"><label for="location" class="tech-label">Project City or ZIP *</label><input type="text" id="location" name="Location" class="form-control" autocomplete="postal-code" placeholder="For example: Alpharetta or 30005" required></div>
@@ -90,6 +127,13 @@
                 <div class="input-group"><label for="client-phone" class="tech-label">Phone Number *</label><input type="tel" id="client-phone" name="Phone" class="form-control" autocomplete="tel" inputmode="tel" placeholder="(678) 000-0000" required></div>
                 <div class="input-group"><label for="client-email" class="tech-label">Email Address (optional)</label><input type="email" id="client-email" name="Email" class="form-control" autocomplete="email" placeholder="email@example.com"></div>
             </div></fieldset>
+            <div class="photo-upload" id="photo-upload">
+                <span class="tech-label">Photos (optional, up to 5)</span>
+                <p style="line-height:1.5">A few phone photos of the area help us give you a faster, more accurate estimate.</p>
+                <input type="file" id="project-photos" accept="image/*" multiple aria-describedby="photo-status"><label for="project-photos" class="photo-pick">Add photos</label>
+                <div class="photo-previews" id="photo-previews"></div>
+                <p id="photo-status" aria-live="polite"></p>
+            </div>
             <details class="optional-section"><summary>How did you find us? (optional)</summary><div class="input-group"><label for="discovery-source" class="tech-label">Where did you first hear about Bento’s Group?</label><select id="discovery-source" name="Customer Reported Discovery" class="form-control"><option value="">Choose if you remember...</option><option>AI assistant (ChatGPT, Gemini, Perplexity or another)</option><option>Google Search or Maps</option><option>Instagram</option><option>Nextdoor</option><option>Facebook</option><option>Friend, neighbor or professional referral</option><option>Other / Not sure</option></select></div></details>
             <details class="optional-section"><summary>Best time to contact you (optional)</summary><div class="input-group"><label for="contact-time" class="tech-label">Best Time to Reach You</label><input id="contact-time" name="Best Contact Time" class="form-control" placeholder="For example: weekday afternoons"></div></details>
             <details id="custom-home-options" class="optional-section"><summary>Custom home planning details (optional)</summary><fieldset><legend>Your Custom Home</legend>
@@ -114,10 +158,6 @@
                         <div class="input-group full-row"><label for="material-status" class="tech-label">Material Status</label><select id="material-status" name="Flooring Material Status" class="form-control"><option value="">Select...</option><option>I already selected or purchased material</option><option>I need help choosing material</option><option>I want to compare options</option><option>Not sure yet</option></select></div>
                     </div>
                 </div>
-                <div class="input-group full-row"><label class="tech-label">Services Needed</label><div class="services-grid">
-                    <label class="checkbox-item"><input type="checkbox" name="Service" value="Decks &amp; Porches">Decks &amp; Porches</label>
-                    <label class="checkbox-item"><input type="checkbox" name="Service" value="New Construction">New Construction</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Site Development">Land / Site Development</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Home Addition">Home Addition</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Roofing">Roofing</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Basement Remodeling">Basement Remodeling</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Full Renovation">Full Renovation</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Kitchen Remodeling">Kitchen Remodeling</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Bathroom Remodeling">Bathroom Remodeling</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Flooring">Flooring Solutions</label><label class="checkbox-item"><input type="checkbox" name="Service" value="outdoor">Pavers &amp; Hardscaping</label><label class="checkbox-item"><input type="checkbox" name="Service" value="painting">Painting</label><label class="checkbox-item"><input type="checkbox" name="Service" value="Handyman / Repair">Handyman / Repairs</label>
-                </div></div>
                 <div class="input-group full-row"><label for="notes" class="tech-label">Project Description</label><textarea id="notes" name="Project Description" class="form-control" placeholder="Tell us about your vision, specific changes, or any concerns..."></textarea></div>
                 <div class="input-group"><label for="budget" class="tech-label">Estimated Budget</label><select id="budget" name="Estimated Budget" class="form-control"><option value="" selected disabled>Select range...</option><option>Under $5,000</option><option>$5,000–$20,000</option><option>$20,000–$50,000</option><option>$50,000–$150,000</option><option>$150,000–$300,000</option><option>$300,000–$700,000</option><option>$700,000–$2,000,000</option><option>$2,000,000+</option><option>Not sure / Need an estimate</option></select></div>
                 <div class="input-group"><label for="project-stage" class="tech-label">Project Stage</label><select id="project-stage" name="Project Stage" class="form-control"><option value="">Select if known...</option><option>Searching for land</option><option>Own land, exploring a concept</option><option>Survey or plans underway</option><option>Plans ready, permits or bids next</option><option>Ready to begin construction</option><option>Existing home renovation</option></select></div>
@@ -180,9 +220,9 @@
         form.addEventListener('reset', () => { setTimeout(updateContactRequirements, 0); });
         updateContactRequirements();
         const params = new URLSearchParams(window.location.search);
-        const services = {basement: 'Basement Remodeling', flooring: 'Flooring', kitchen: 'Kitchen Remodeling', bathroom: 'Bathroom Remodeling', 'new-construction': 'New Construction', 'site-development': 'Site Development', 'full-renovation': 'Full Renovation', 'home-addition': 'Home Addition', roofing: 'Roofing', painting: 'painting'};
+        const services = {basement: 'Basement Remodeling', flooring: 'Flooring', kitchen: 'Kitchen Remodeling', bathroom: 'Bathroom Remodeling', 'new-construction': 'New Construction', 'site-development': 'Site Development', 'full-renovation': 'Full Renovation', 'home-addition': 'Home Addition', roofing: 'Roofing', painting: 'Painting', 'exterior-repairs': 'Exterior Repairs', gutters: 'Gutters'};
         const cities = {canton: 'Canton, GA', roswell: 'Roswell, GA', alpharetta: 'Alpharetta, GA', 'johns-creek': 'Johns Creek, GA', cumming: 'Cumming, GA', 'sandy-springs': 'Sandy Springs, GA', dunwoody: 'Dunwoody, GA', buckhead: 'Buckhead, Atlanta, GA', atlanta: 'Atlanta, GA', marietta: 'Marietta, GA', woodstock: 'Woodstock, GA', acworth: 'Acworth, GA', milton: 'Milton, GA'};
-        const pages = {'cabinet-renovation': '/cabinet-renovation', 'shower-reconstruction': '/shower-reconstruction', 'basement-remodeling': '/basement-remodeling', 'sandy-dunwoody': '/deck-painting-sandy-springs-dunwoody', 'sandy-springs-move-in': '/hardwood-refinishing-painting-sandy-springs-ga', 'sandy-springs-bathroom': '/bathroom-shower-remodeling-sandy-springs-ga', 'sandy-springs-kitchen': '/kitchen-cabinet-remodeling-sandy-springs-ga', 'buckhead-remodeling': '/remodeling-buckhead-atlanta', 'kitchen-service': '/kitchen-remodeling-service', gallery: "/gallery",flooring: '/flooring', 'hardwood-floor-refinishing': '/hardwood-floor-refinishing', roofing: '/roofing', painting: '/painting', 'custom-homes': '/custom-homes', home: '/', 'project-story': '/', 'home-care': '/', 'home-new-construction': '/', contact: '/contact', 'client-feedback': '/', blog: '/blog', 'blog-resources': '/blog', 'floor-care-guide': '/floor-care-guide', 'services-planning': '/services', 'bathroom-remodeling-alpharetta-ga': '/bathroom-remodeling-alpharetta-ga', 'roswell-bathroom': '/bathroom-remodeling-roswell-ga', 'alpharetta-kitchen': '/kitchen-remodeling-alpharetta-ga', 'supplier-showroom': '/contact#supplier-showroom', 'johns-creek-flooring': '/flooring-solutions-johns-creek-ga', 'cumming-flooring': '/flooring-solutions-cumming-ga', 'johns-creek-construction': '/new-construction-johns-creek-ga', 'cumming-construction': '/new-construction-cumming-ga', 'google-business-flooring': '/flooring', 'facebook-flooring': '/flooring', 'instagram-flooring': '/flooring', 'nextdoor-flooring': '/flooring'};
+        const pages = {'cabinet-renovation': '/cabinet-renovation', 'shower-reconstruction': '/shower-reconstruction', 'basement-remodeling': '/basement-remodeling', 'sandy-dunwoody': '/deck-painting-sandy-springs-dunwoody', 'sandy-springs-move-in': '/hardwood-refinishing-painting-sandy-springs-ga', 'sandy-springs-bathroom': '/bathroom-shower-remodeling-sandy-springs-ga', 'sandy-springs-kitchen': '/kitchen-cabinet-remodeling-sandy-springs-ga', 'buckhead-remodeling': '/remodeling-buckhead-atlanta', 'kitchen-service': '/kitchen-remodeling-service', gallery: "/gallery",flooring: '/flooring', 'hardwood-floor-refinishing': '/hardwood-floor-refinishing', roofing: '/roofing', painting: '/painting', 'painting-alpharetta-ga': '/painting-alpharetta-ga', gutters: '/gutters', 'exterior-repairs': '/exterior-repairs', 'custom-homes': '/custom-homes', home: '/', 'project-story': '/', 'home-care': '/', 'home-new-construction': '/', contact: '/contact', 'client-feedback': '/', blog: '/blog', 'blog-resources': '/blog', 'floor-care-guide': '/floor-care-guide', 'services-planning': '/services', 'bathroom-remodeling-alpharetta-ga': '/bathroom-remodeling-alpharetta-ga', 'roswell-bathroom': '/bathroom-remodeling-roswell-ga', 'alpharetta-kitchen': '/kitchen-remodeling-alpharetta-ga', 'supplier-showroom': '/contact#supplier-showroom', 'johns-creek-flooring': '/flooring-solutions-johns-creek-ga', 'cumming-flooring': '/flooring-solutions-cumming-ga', 'johns-creek-construction': '/new-construction-johns-creek-ga', 'cumming-construction': '/new-construction-cumming-ga', 'google-business-flooring': '/flooring', 'facebook-flooring': '/flooring', 'instagram-flooring': '/flooring', 'nextdoor-flooring': '/flooring'};
         const campaigns = {'project-helper': 'Website project helper', 'google-business-flooring': 'Google Business Profile – Flooring', 'facebook-flooring': 'Facebook – Flooring', 'instagram-flooring': 'Instagram – Flooring', 'nextdoor-flooring': 'Nextdoor – Flooring'};
         services.decks = 'Decks & Porches';
         pages.decks = '/decks';
@@ -208,9 +248,37 @@
           campaignInput.type = 'hidden'; campaignInput.name = 'Campaign Source'; campaignInput.value = campaigns[sourceKey];
           form.appendChild(campaignInput);
         }
+        // Keep short, plain link labels such as ?source=houzz or utm_source=nextdoor
+        // so each request shows which link brought the visitor. Only simple
+        // labels are kept; anything that could hold personal details is ignored.
+        const linkLabels = [];
+        for (const name of ['source', 'utm_source', 'utm_medium', 'utm_campaign']) {
+          const values = params.getAll(name);
+          if (values.length === 1 && /^[a-z0-9][a-z0-9_.-]{0,59}$/i.test(values[0])) linkLabels.push(name + '=' + values[0]);
+        }
+        if (linkLabels.length) {
+          const linkInput = document.createElement('input');
+          linkInput.type = 'hidden'; linkInput.name = 'Link Source'; linkInput.value = linkLabels.join(', ');
+          form.appendChild(linkInput);
+        }
+        // The referring website's name only (for example www.google.com), never the full address.
+        if (document.referrer) {
+          try {
+            const ref = new URL(document.referrer);
+            if (ref.origin !== window.location.origin && /^https?:$/.test(ref.protocol) && /^[a-z0-9.-]{1,100}$/i.test(ref.hostname)) {
+              const refInput = document.createElement('input');
+              refInput.type = 'hidden'; refInput.name = 'Referring Website'; refInput.value = ref.hostname.toLowerCase();
+              form.appendChild(refInput);
+            }
+          } catch (_) {}
+        }
         if (service) {
           const checkbox = Array.from(form.querySelectorAll('input[name="Service"]')).find(item => item.value === service);
-          if (checkbox) { checkbox.checked = true; checkbox.defaultChecked = true; }
+          if (checkbox) {
+            checkbox.checked = true; checkbox.defaultChecked = true;
+            const more = checkbox.closest('#more-services');
+            if (more) more.open = true;
+          }
           document.querySelector('h1').textContent = key === 'new-construction' ? 'Custom Home Project Inquiry' : key === 'site-development' ? 'Land and Site Project Inquiry' : key === 'full-renovation' ? 'Major Renovation Project Inquiry' : key === 'painting' ? 'Painting Estimate' : service + ' Estimate';
           const notes = document.getElementById('notes');
           if (key === 'site-development') notes.placeholder = 'Tell us about the property, lot count or concept, survey/civil plans, grading, utilities, stormwater and entitlement stage. We will discuss the role and scope.';
@@ -273,6 +341,7 @@
         updateCustomHomeContext();
       })();
     </script>
+    <script src="./js/quote-photos.js"></script>
     <script src="./js/free-quote-form.js" type="module"></script>
     <script>
       // Resilient fallback: if the module above fails to load for any reason,
@@ -338,13 +407,14 @@
           status.textContent = 'Sending your request…';
           status.dataset.state = 'processing';
 
+          const photos = (await window.bentosQuotePhotos?.()) || [];
           const controller = new AbortController();
           let timer;
           const deadline = new Promise((_, reject) => {
             timer = setTimeout(() => {
               reject(new Error('Request confirmation timed out'));
               controller.abort();
-            }, 15000);
+            }, photos.length ? 60000 : 15000);
           });
           try {
             const actionUrl = new URL(form.action);
@@ -366,8 +436,11 @@
             // Keep a real deadline across both the request and response body.
             // Late provider responses must not reset the form or count a lead.
             await Promise.race([deadline, (async () => {
+              const useJson = !isFormSubmit && photos.length > 0;
               const requestBody = isFormSubmit
                 ? formData
+                : useJson
+                ? JSON.stringify(Object.assign(Object.fromEntries(Array.from(formData.entries()).filter(entry => typeof entry[1] === 'string')), { photos }))
                 : new URLSearchParams(Array.from(formData.entries()));
               const response = await fetch(ajaxUrl, {
                 method: 'POST',
@@ -375,7 +448,7 @@
                 signal: controller.signal,
                 headers: isFormSubmit
                   ? { Accept: 'application/json' }
-                  : { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
+                  : { Accept: 'application/json', 'Content-Type': useJson ? 'application/json' : 'application/x-www-form-urlencoded;charset=UTF-8' }
               });
               if (!response.ok) throw new Error('HTTP ' + response.status);
               const result = await response.json();
@@ -409,7 +482,7 @@
 <script>
 window.bentosLeadCategory = function (form) {
   const values = new Set(Array.from(form.querySelectorAll('input[name="Service"]:checked'), input => input.value));
-  for (const [value, category] of [['Site Development', 'site-development'], ['New Construction', 'new-construction'], ['Basement Remodeling', 'renovations'], ['Full Renovation', 'renovations'], ['Kitchen Remodeling', 'kitchens'], ['Bathroom Remodeling', 'bathrooms'], ['Flooring', 'flooring']]) {
+  for (const [value, category] of [['Site Development', 'site-development'], ['New Construction', 'new-construction'], ['Basement Remodeling', 'renovations'], ['Full Renovation', 'renovations'], ['Kitchen Remodeling', 'kitchens'], ['Bathroom Remodeling', 'bathrooms'], ['Flooring', 'flooring'], ['Painting', 'painting'], ['Decks & Porches', 'decks'], ['Exterior Repairs', 'exterior-repairs'], ['Gutters', 'gutters']]) {
     if (values.has(value)) return category;
   }
   return 'other';
