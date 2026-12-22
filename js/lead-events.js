@@ -4,6 +4,7 @@
   // along internal page links; no cookies, storage or cross-site identification.
   // A label describes a link, not proof that a paid impression/click occurred.
   const campaigns = new Map([
+    ['home-improvement-wishlist', '2027 Home Improvement Wish List — Email'],
     ['chatgpt-organic', 'ChatGPT search — Organic'],
     ['instagram-profile-organic', 'Instagram organic — Profile'],
     ['nextdoor-profile-organic', 'Nextdoor organic — Business profile'],
@@ -42,12 +43,19 @@
         const values = landingParams.getAll(key);
         return values.length === 1 && values[0] === value;
       });
+  // Exact public links from the 2027 Wish List email.
+  const wishListEmail = [['utm_source', 'resend'], ['utm_medium', 'email'], ['utm_campaign', 'home_improvement_wishlist']]
+    .every(([key, value]) => {
+      const values = landingParams.getAll(key);
+      return values.length === 1 && values[0] === value;
+    });
   const campaignId = campaignValues.length === 1 && campaigns.has(campaignValues[0])
     ? campaignValues[0]
     : campaignValues.length === 0 && chatgptSearch ? 'chatgpt-organic'
     : campaignValues.length === 0 && instagramProfile ? 'instagram-profile-organic'
     : campaignValues.length === 0 && nextdoorProfile ? 'nextdoor-profile-organic'
-    : campaignValues.length === 0 && nextdoorFlooringPost ? 'flooring-nextdoor-organic' : '';
+    : campaignValues.length === 0 && nextdoorFlooringPost ? 'flooring-nextdoor-organic'
+    : campaignValues.length === 0 && wishListEmail ? 'home-improvement-wishlist' : '';
 
   function decorateCampaignLink(link) {
     if (!campaignId || link.hasAttribute('download')) return;
