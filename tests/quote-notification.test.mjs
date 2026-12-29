@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler } from '../netlify/functions/quote.mjs';
+import { handler, leadLabel } from '../netlify/functions/quote.mjs';
 import { readFileSync } from 'node:fs';
 
 function event(params, contentType = 'application/x-www-form-urlencoded') {
@@ -78,4 +78,19 @@ test('provider failure cannot be presented as a successful quote', async () => {
   });
   assert.equal(result.statusCode, 502);
   assert.equal(JSON.parse(result.body).ok, undefined);
+});
+
+test('a link in the name or city is treated as spam and never emailed', async () => {
+  let calls = 0;
+  const result = await handler(event({ Name: 'New message https://example.com', Location: 'https://example.com', Phone: '6785550100' }), {}, {
+    env: { RESEND_API_KEY: 'test-key' }, fetch: async () => { calls += 1; }
+  });
+  assert.equal(result.statusCode, 202);
+  assert.equal(calls, 0);
+});
+
+test('requests are labelled by area without being discarded', () => {
+  for (const place of ['Alpharetta 30005', '30324', 'roswell', 'Cumming, GA']) assert.equal(leadLabel(place), 'LOCAL');
+  assert.equal(leadLabel('10001'), 'OUT OF AREA?');
+  assert.equal(leadLabel('San Jose'), 'CHECK CITY');
 });
