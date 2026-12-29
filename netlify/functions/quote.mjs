@@ -59,6 +59,22 @@ function submittedFields(data) {
     .filter(([, value]) => value);
 }
 
+// Google searches in Georgia bring real homeowners; the form also attracts sales
+// pitches. Nothing uncertain is discarded: the label only helps the owner reply
+// to local requests first. A link in the name or city is never a real customer.
+const LINK = /https?:|www\.|<a\b/i;
+const GA_PLACES = /\b(alpharetta|roswell|johns creek|milton|cumming|forsyth|sandy springs|dunwoody|buckhead|atlanta|brookhaven|marietta|woodstock|acworth|canton|kennesaw|suwanee|duluth|norcross|buford|dawsonville|ga|georgia)\b/i;
+const GA_ZIP = /\b(30\d{3}|31\d{3}|398\d{2}|399\d{2})\b/;
+
+export function isLinkSpam(name, location) {
+  return LINK.test(name) || LINK.test(location);
+}
+
+export function leadLabel(location) {
+  if (GA_PLACES.test(location) || GA_ZIP.test(location)) return 'LOCAL';
+  return /\b\d{5}\b/.test(location) ? 'OUT OF AREA?' : 'CHECK CITY';
+}
+
 export async function handler(event, _context, dependencies = {}) {
   if (event.httpMethod !== 'POST') return response(405, { error: 'Method not allowed.' });
 
@@ -80,6 +96,8 @@ export async function handler(event, _context, dependencies = {}) {
     return response(400, { error: 'Please provide a valid phone number.' });
   }
 
+  if (isLinkSpam(name, location)) return response(202, { ok: true });
+
   const env = dependencies.env || process.env;
   const fetchImpl = dependencies.fetch || fetch;
   if (!env.RESEND_API_KEY) {
@@ -89,7 +107,7 @@ export async function handler(event, _context, dependencies = {}) {
 
   const fields = submittedFields(data);
   const services = clean(data.Service, 300) || 'Project consultation';
-  const subject = `Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${location}`;
+  const subject = `[${leadLabel(location)}] Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${location}`;
   const text = [
     'New website quote request', '',
     ...fields.map(([label, value]) => `${label}: ${value}`), '',
