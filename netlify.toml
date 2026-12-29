@@ -56,3 +56,29 @@
   to = "/punch-list"
   status = 301
   force = true
+
+# Old service pages that no longer exist.
+[[redirects]]
+  from = "/handyman-services-cumming-ga"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/handyman-services-johns-creek-ga"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/property-maintenance-cumming-ga"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/property-maintenance-johns-creek-ga"
+  to = "/services"
+  status = 301
+
+[[redirects]]
+  from = "/interior-exterior-painting-cumming-ga"
+  to = "/painting"
+  status = 301
