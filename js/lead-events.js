@@ -7,6 +7,7 @@
     ['chatgpt-organic', 'ChatGPT search — Organic'],
     ['instagram-profile-organic', 'Instagram organic — Profile'],
     ['nextdoor-profile-organic', 'Nextdoor organic — Business profile'],
+    ['google-business-profile', 'Google Business Profile — Website link'],
     ['flooring-instagram-organic', 'Instagram organic — Flooring'],
     ['flooring-facebook-organic', 'Facebook organic — Flooring'],
     ['flooring-google-business', 'Google Business Profile — Flooring'],
@@ -34,6 +35,12 @@
       const values = landingParams.getAll(key);
       return values.length === 1 && values[0] === value;
     });
+  // Exact website link shown on the Google Business Profile.
+  const googleProfile = [['utm_source', 'google'], ['utm_medium', 'organic'], ['utm_campaign', 'google_business_profile']]
+    .every(([key, value]) => {
+      const values = landingParams.getAll(key);
+      return values.length === 1 && values[0] === value;
+    });
   // Exact public link from the approved October 27 flooring post. A matching
   // label identifies this link only; it does not establish lead quality or revenue.
   const nextdoorFlooringPost = window.location.pathname.replace(/\.html$/, '') === '/flooring' &&
@@ -46,6 +53,7 @@
     ? campaignValues[0]
     : campaignValues.length === 0 && chatgptSearch ? 'chatgpt-organic'
     : campaignValues.length === 0 && instagramProfile ? 'instagram-profile-organic'
+    : campaignValues.length === 0 && googleProfile ? 'google-business-profile'
     : campaignValues.length === 0 && nextdoorProfile ? 'nextdoor-profile-organic'
     : campaignValues.length === 0 && nextdoorFlooringPost ? 'flooring-nextdoor-organic' : '';
 
@@ -156,6 +164,12 @@
     return serviceRules.find(([pattern]) => pattern.test(path))?.[1] || '';
   }
 
+  // Prefill only a city that the page itself is about.
+  function inferCity(path) {
+    if (path === '/remodeling-buckhead-atlanta') return 'buckhead';
+    return path.match(/-(canton|roswell|alpharetta|johns-creek|cumming|sandy-springs|milton)-ga$/)?.[1] || '';
+  }
+
   // Give every public content page a direct mobile path to call, text, or request an estimate.
   // Pages with a purpose-built action bar keep their existing, more specific version.
   function addMobileLeadActions() {
@@ -167,6 +181,8 @@
     const source = path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9-]/g, '') || 'home';
     const quote = new URL('/free-quote', window.location.origin);
     if (service) quote.searchParams.set('service', service);
+    const city = inferCity(path);
+    if (city) quote.searchParams.set('city', city);
     quote.searchParams.set('source', source);
 
     const bar = document.createElement('nav');
