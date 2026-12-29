@@ -11,7 +11,8 @@ const ALLOWED_FIELDS = [
   'Showroom Appointment Request', 'Preferred Showroom Date',
   'Preferred Showroom Time (America/New_York)', 'Showroom Alternative Times and Notes',
   'Custom Home Lot Status', 'Custom Home Plans Status', 'Custom Home Size Sq Ft',
-  'Custom Home Budget Scope'
+  'Custom Home Budget Scope', 'Inquiry Source Page', 'Campaign Source', 'Campaign Tag',
+  'Campaign Label'
 ];
 
 function response(statusCode, body) {
@@ -53,15 +54,26 @@ function parseBody(event) {
   throw Object.assign(new Error('Unsupported request format.'), { status: 415 });
 }
 
+const NO_VISIT = 'No appointment requested';
+const VISIT_UNCLEAR = 'Please confirm with the customer: a visit time was entered without choosing a visit';
+
 function submittedFields(data) {
+  const values = { ...data };
+  // Never tell the owner "no appointment" beside a requested date or time.
+  const visitDetails = ['Preferred Showroom Date', 'Preferred Showroom Time (America/New_York)']
+    .some(label => clean(data[label]));
+  if (visitDetails && [NO_VISIT, ''].includes(clean(data['Showroom Appointment Request']))) {
+    values['Showroom Appointment Request'] = VISIT_UNCLEAR;
+  }
   return ALLOWED_FIELDS
-    .map(label => [label, clean(data[label])])
+    .map(label => [label, clean(values[label])])
     .filter(([, value]) => value);
 }
 
 // Google searches in Georgia bring real homeowners; the form also attracts sales
 // pitches. Nothing uncertain is discarded: the label only helps the owner reply
-// to local requests first. A link in the name or city is never a real customer.
+// to local requests first. A link in the name or city is almost always spam, so it is
+// labelled, never dropped while telling the visitor that it was delivered.
 const LINK = /https?:|www\.|<a\b/i;
 const GA_PLACES = /\b(alpharetta|roswell|johns creek|milton|cumming|forsyth|sandy springs|dunwoody|buckhead|atlanta|brookhaven|marietta|woodstock|acworth|canton|kennesaw|suwanee|duluth|norcross|buford|dawsonville|ga|georgia)\b/i;
 const GA_ZIP = /\b(30\d{3}|31\d{3}|398\d{2}|399\d{2})\b/;
@@ -73,6 +85,17 @@ export function isLinkSpam(name, location) {
 export function leadLabel(location) {
   if (GA_PLACES.test(location) || GA_ZIP.test(location)) return 'LOCAL';
   return /\b\d{5}\b/.test(location) ? 'OUT OF AREA?' : 'CHECK CITY';
+}
+
+// Labelled owner checks must never be counted as customers.
+export function isOwnerTest(name, email) {
+  const label = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
+  return label.startsWith('SYSTEM TEST NOT A CUSTOMER') && email === OWNER_EMAIL;
+}
+
+export function subjectLabel(name, location, email) {
+  if (isOwnerTest(name, email)) return `[TEST] [${leadLabel(location)}]`;
+  return isLinkSpam(name, location) ? '[POSSIBLE SPAM]' : `[${leadLabel(location)}]`;
 }
 
 export async function handler(event, _context, dependencies = {}) {
@@ -96,8 +119,6 @@ export async function handler(event, _context, dependencies = {}) {
     return response(400, { error: 'Please provide a valid phone number.' });
   }
 
-  if (isLinkSpam(name, location)) return response(202, { ok: true });
-
   const env = dependencies.env || process.env;
   const fetchImpl = dependencies.fetch || fetch;
   if (!env.RESEND_API_KEY) {
@@ -107,7 +128,7 @@ export async function handler(event, _context, dependencies = {}) {
 
   const fields = submittedFields(data);
   const services = clean(data.Service, 300) || 'Project consultation';
-  const subject = `[${leadLabel(location)}] Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${location}`;
+  const subject = `${subjectLabel(name, location, email)} Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${LINK.test(location) ? 'link in city field' : location}`;
   const text = [
     'New website quote request', '',
     ...fields.map(([label, value]) => `${label}: ${value}`), '',
