@@ -1,7 +1,7 @@
-import { contactErrors } from '../../js/contact-rules.js';
+import { contactErrors, validEmail } from '../../js/contact-rules.js';
 import { ownerEmail, sendLead } from '../lib/lead-delivery.mjs';
-import { LINK, subjectLabel } from '../lib/lead-labels.mjs';
-export { isLinkSpam, isOwnerTest, leadLabel, subjectLabel } from '../lib/lead-labels.mjs';
+import { LINK, leadStatus, subjectLabel } from '../lib/lead-labels.mjs';
+export { isLinkSpam, isOwnerTest, leadLabel, leadStatus, subjectLabel } from '../lib/lead-labels.mjs';
 
 const MAX_BODY_BYTES = 20_000;
 const ALLOWED_FIELDS = [
@@ -53,13 +53,13 @@ function parseBody(event) {
 }
 
 const NO_VISIT = 'No appointment requested';
-const VISIT_UNCLEAR = 'Please confirm with the customer: a visit time was entered without choosing a visit';
+const VISIT_UNCLEAR = 'Not requested. The customer entered visit details but did not choose a visit. Ask before arranging one.';
 
 function submittedFields(data) {
   const values = { ...data };
   // Never tell the owner "no appointment" beside a requested date or time.
   const visitDetails = ['Preferred Showroom Date', 'Preferred Showroom Time (America/New_York)']
-    .some(label => clean(data[label]));
+    .concat('Showroom Alternative Times and Notes').some(label => clean(data[label]));
   if (visitDetails && [NO_VISIT, ''].includes(clean(data['Showroom Appointment Request']))) {
     values['Showroom Appointment Request'] = VISIT_UNCLEAR;
   }
@@ -85,7 +85,8 @@ export async function handler(event, _context, dependencies = {}) {
   if (name.length < 2 || location.length < 2) {
     return response(400, { error: 'Please provide your name and the project city or ZIP.' });
   }
-  const [contactError] = contactErrors(clean(data['Preferred Contact Method'], 40), phone, email);
+  // A mistake in an optional detail never loses a request that has a working one.
+  const contactError = contactErrors(clean(data['Preferred Contact Method'], 40), phone, email).find(([, , optional]) => !optional);
   if (contactError) return response(400, { error: contactError[1] });
 
   const env = dependencies.env || process.env;
@@ -95,8 +96,9 @@ export async function handler(event, _context, dependencies = {}) {
   }
 
   const fields = submittedFields(data);
+  const description = clean(data['Project Description']);
   const services = clean(data.Service, 300) || 'Project consultation';
-  const subject = `${subjectLabel(name, location, email)} Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${LINK.test(location) ? 'link in city field' : location}`;
+  const subject = `${subjectLabel(name, location, description)} Website quote request — ${services.split('\n')[0].slice(0, 80)} — ${LINK.test(location) ? 'link in city field' : location}`;
   const text = [
     'New website quote request', '',
     ...fields.map(([label, value]) => `${label}: ${value}`), '',
@@ -113,7 +115,7 @@ export async function handler(event, _context, dependencies = {}) {
     text,
     html: `<h1>New website quote request</h1><table style="border-collapse:collapse">${htmlRows}</table><p>Source: Bento’s Group estimate form</p>`
   };
-  if (email) payload.reply_to = email;
+  if (validEmail(email)) payload.reply_to = email;
 
   // The provider ignores an identical repeat within 24 hours, so a customer can
   // retry safely after a lost connection. Only a provider reference is success.
@@ -123,5 +125,5 @@ export async function handler(event, _context, dependencies = {}) {
   if (!reference) return response(502, { error: 'Quote delivery is temporarily unavailable.' });
 
   console.info('Website quote notification accepted.', { service: services.slice(0, 100), hasEmail: Boolean(email) });
-  return response(201, { ok: true, reference });
+  return response(201, { ok: true, reference, lead: leadStatus(name, location, description) });
 }
