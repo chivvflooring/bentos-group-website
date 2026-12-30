@@ -51,12 +51,12 @@ test('a success URL alone never records a quote or opens a confirmation', async 
  assert.equal(w.dataLayer.find(x=>x[0]==='config')[2].page_location,'https://bentos-group.com/free-quote');
 });
 
-test('QA exclusion requires both the explicit test label and owner address', t => {
+test('anything labelled as a system test is never counted as a customer', t => {
  for (const [name, email, expected] of [
   ['SYSTEM TEST NOT A CUSTOMER BENTO-QA-FRESH', ' CharlesBGroup@gmail.com ', 'quote_test_success'],
   ['SYSTEM TEST — NOT A CUSTOMER — BENTO-QA-20261012-1651', 'charlesbgroup@gmail.com', 'quote_test_success'],
   ['Charles Silva', 'charlesbgroup@gmail.com', 'generate_lead'],
-  ['SYSTEM TEST NOT A CUSTOMER BENTO-QA-FRESH', 'customer@example.com', 'generate_lead']
+  ['SYSTEM TEST NOT A CUSTOMER BENTO-QA-FRESH', 'customer@example.com', 'quote_test_success']
  ]) {
   const dom = new JSDOM('<form><input id="client-name"><input id="client-email"></form>',{url:'https://bentos-group.com/free-quote',runScripts:'outside-only'});
   t.after(()=>dom.window.close());

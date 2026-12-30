@@ -7,6 +7,7 @@
     ['chatgpt-organic', 'ChatGPT search — Organic'],
     ['instagram-profile-organic', 'Instagram organic — Profile'],
     ['nextdoor-profile-organic', 'Nextdoor organic — Business profile'],
+    ['google-business-profile', 'Google Business Profile — Website link'],
     ['flooring-instagram-organic', 'Instagram organic — Flooring'],
     ['flooring-facebook-organic', 'Facebook organic — Flooring'],
     ['flooring-google-business', 'Google Business Profile — Flooring'],
@@ -34,6 +35,12 @@
       const values = landingParams.getAll(key);
       return values.length === 1 && values[0] === value;
     });
+  // Exact website link shown on the Google Business Profile.
+  const googleProfile = [['utm_source', 'google'], ['utm_medium', 'organic'], ['utm_campaign', 'google_business_profile']]
+    .every(([key, value]) => {
+      const values = landingParams.getAll(key);
+      return values.length === 1 && values[0] === value;
+    });
   // Exact public link from the approved October 27 flooring post. A matching
   // label identifies this link only; it does not establish lead quality or revenue.
   const nextdoorFlooringPost = window.location.pathname.replace(/\.html$/, '') === '/flooring' &&
@@ -46,6 +53,7 @@
     ? campaignValues[0]
     : campaignValues.length === 0 && chatgptSearch ? 'chatgpt-organic'
     : campaignValues.length === 0 && instagramProfile ? 'instagram-profile-organic'
+    : campaignValues.length === 0 && googleProfile ? 'google-business-profile'
     : campaignValues.length === 0 && nextdoorProfile ? 'nextdoor-profile-organic'
     : campaignValues.length === 0 && nextdoorFlooringPost ? 'flooring-nextdoor-organic' : '';
 
@@ -76,7 +84,9 @@
     }
   }
 
-  const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click']);
+  const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_submitted', 'punch_list_test_success', 'estimate_form_accepted']);
+  const leadStatuses = new Set(['new', 'returning', 'repeat', 'review']);
+  const leadServices = new Set(['painting', 'decks_porches', 'hardwood_installation', 'hardwood_refinishing', 'lvp_engineered', 'flooring_other', 'cabinet_painting', 'cabinet_replacement', 'cabinetry', 'kitchen', 'bathroom', 'shower_repair', 'repairs', 'basement', 'home_addition', 'roofing', 'new_construction', 'site_development', 'full_renovation', 'outdoor', 'punch_list', 'not_selected']);
   const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
   const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'other']);
@@ -91,6 +101,8 @@
     if (services.has(details.project_service)) params.project_service = details.project_service;
     if (topics.has(details.interest_topic)) params.interest_topic = details.interest_topic;
     if (event === 'generate_lead' && leadCategories.has(details.lead_category)) params.lead_category = details.lead_category;
+    if (leadServices.has(details.lead_service)) params.lead_service = details.lead_service;
+    if (event === 'estimate_form_accepted' && leadStatuses.has(details.lead_status)) params.lead_status = details.lead_status;
     if (event === 'estimate_form_error' && ['validation', 'delivery'].includes(details.error_type)) params.error_type = details.error_type;
     window.dataLayer.push({ event, ...params });
     if (window.bentosAnalyticsReady && typeof window.gtag === 'function') {
@@ -104,15 +116,49 @@
       }
     }
   };
-  window.bentosTrackQuote = function (form) {
+  // Accepted by the server is not the same as a new customer. Every real delivery is
+  // recorded as estimate_form_accepted; only a first request that does not look like a
+  // test, spam or a sales pitch also counts as a conversion. Whether a lead is
+  // qualified is decided by the owner after speaking with the customer.
+  const countedKey = 'bentos_lead_counted';
+  const countedDays = 30;
+  let countedHere = false;
+  function alreadyCounted() {
+    if (countedHere) return true;
+    try {
+      const at = Number(window.localStorage.getItem(countedKey));
+      return at > 0 && Date.now() - at < countedDays * 86400000;
+    } catch (_) { return false; }
+  }
+  function rememberCounted() {
+    countedHere = true;
+    try {
+      // Only a date, and only for visitors who accepted optional cookies.
+      if (window.localStorage.getItem('bentos_cookie_choice') === 'accept') window.localStorage.setItem(countedKey, String(Date.now()));
+    } catch (_) { /* Reporting must never affect a request. */ }
+  }
+  window.bentosTrackAccepted = function (event, details = {}) {
+    const label = String(details.name || '').replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    const service = { lead_category: details.lead_category, lead_service: details.lead_service };
+    if (details.lead === 'test' || label.startsWith('SYSTEM TEST NOT A CUSTOMER')) {
+      window.bentosTrack(event === 'punch_list_submitted' ? 'punch_list_test_success' : 'quote_test_success', service);
+      return;
+    }
+    const status = details.lead === 'review' ? 'review' : details.returning ? 'returning' : alreadyCounted() ? 'repeat' : 'new';
+    window.bentosTrack('estimate_form_accepted', { ...service, lead_status: status });
+    if (status !== 'new') return;
+    rememberCounted();
+    window.bentosTrack(event, service);
+  };
+  window.bentosTrackQuote = function (form, lead) {
     // These explicitly labeled owner QA requests exercise delivery without
     // becoming business leads. Inspect locally; never forward these fields.
-    const name = form.querySelector('#client-name')?.value.trim() || '';
-    const email = form.querySelector('#client-email')?.value.trim().toLowerCase() || '';
-    const testLabel = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
-    const ownerTest = testLabel.startsWith('SYSTEM TEST NOT A CUSTOMER BENTO QA') && email === 'charlesbgroup@gmail.com';
-    window.bentosTrack(ownerTest ? 'quote_test_success' : 'generate_lead', {
-      lead_category: window.bentosLeadCategory?.(form) || 'other'
+    window.bentosTrackAccepted('generate_lead', {
+      name: form.querySelector('#client-name')?.value,
+      returning: form.querySelector('#discovery-source')?.value === 'I am a past customer',
+      lead,
+      lead_category: window.bentosLeadCategory?.(form) || 'other',
+      lead_service: window.bentosLeadService?.(form)
     });
   };
   document.addEventListener('click', function (event) {
@@ -156,6 +202,13 @@
     return serviceRules.find(([pattern]) => pattern.test(path))?.[1] || '';
   }
 
+  // Name only a city that the page itself is about. The estimate page offers it
+  // as a choice; the customer confirms where the project is.
+  function inferCity(path) {
+    if (path === '/remodeling-buckhead-atlanta') return 'buckhead';
+    return path.match(/-(canton|roswell|alpharetta|johns-creek|cumming|sandy-springs|milton)-ga$/)?.[1] || '';
+  }
+
   // Give every public content page a direct mobile path to call, text, or request an estimate.
   // Pages with a purpose-built action bar keep their existing, more specific version.
   function addMobileLeadActions() {
@@ -167,6 +220,8 @@
     const source = path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9-]/g, '') || 'home';
     const quote = new URL('/free-quote', window.location.origin);
     if (service) quote.searchParams.set('service', service);
+    const city = inferCity(path);
+    if (city) quote.searchParams.set('city', city);
     quote.searchParams.set('source', source);
 
     const bar = document.createElement('nav');

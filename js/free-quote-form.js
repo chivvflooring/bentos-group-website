@@ -1,4 +1,4 @@
-import { createSubmissionGuard, sendFormSubmit } from "./form-submit.js";
+import { createSubmissionGuard, sendFormSubmit, addRemoveButton } from "./form-submit.js";
 
 document.addEventListener("DOMContentLoaded", function () {
   const backBtn = document.querySelector('.back-btn');
@@ -9,6 +9,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const formStatus = document.querySelector('#formStatus');
   const submissionGuard = createSubmissionGuard();
   form.dataset.submitHandler = "module";
+  // Our own messages keep every entry and offer a way forward.
+  form.noValidate = true;
 
   const origin = window.location.origin;
   const path = window.location.pathname;
@@ -64,6 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function clearErrors() {
     document.querySelectorAll(".error-message").forEach((elem) => elem.remove());
+    form.querySelectorAll(".remove-contact").forEach((elem) => elem.remove());
     form.querySelectorAll('[aria-invalid="true"]').forEach((input) => {
       input.removeAttribute("aria-invalid");
       input.removeAttribute("aria-describedby");
@@ -72,10 +75,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function validateForm(data) {
     const errors = [];
-    if (!data.name || data.name.length < 2) errors.push({ field: "client-name", message: "Name too short." });
-    if ((data.email || document.getElementById("contact-preference").value === "Email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.push({ field: "client-email", message: "Invalid address." });
-    if ((data.phone || document.getElementById("contact-preference").value !== "Email") && data.phone.replace(/\D/g, "").length < 7) errors.push({ field: "client-phone", message: "Check phone number." });
-    if (!data.location || data.location.length < 2) errors.push({ field: "location", message: "Required field." });
+    if (!data.name || data.name.length < 2) errors.push({ field: "client-name", message: "Please enter your name." });
+    window.bentosContactErrors(document.getElementById("contact-preference").value, data.phone, data.email)
+      .forEach(([field, message, optional]) => errors.push({ field: `client-${field}`, message, remove: optional && field }));
+    if (!data.location || data.location.length < 2) errors.push({ field: "location", message: "Please enter the project city or ZIP." });
+    // Anything else the browser cannot read, such as letters in a number box.
+    Array.from(form.elements).forEach(input => {
+      if (input.id && input.validity && !input.validity.valid && !errors.some(({ field }) => field === input.id)
+        && !["client-name", "client-phone", "client-email", "location"].includes(input.id)) {
+        errors.push({ field: input.id, message: "Please check this answer, or clear it." });
+      }
+    });
     return errors;
   }
 
@@ -103,7 +113,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const errors = validateForm(data);
     if (errors.length > 0) {
       window.bentosTrack?.("estimate_form_error", { error_type: "validation" });
-      errors.forEach(({ field, message }) => setError(document.getElementById(field), message));
+      errors.forEach(({ field, message, remove }) => {
+        const input = document.getElementById(field);
+        input.closest("details")?.setAttribute("open", "");
+        setError(input, message);
+        if (remove) addRemoveButton(input, remove, note => { clearErrors(); formStatus.dataset.state = "processing"; formStatus.textContent = note; btnSubmit.focus(); });
+      });
       const firstInvalid = document.getElementById(errors[0].field);
       firstInvalid.focus();
       firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -124,8 +139,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // Never send an empty or unvalidated reply header.
       formData.delete('_replyto');
       if (data.email) formData.set('_replyto', data.email);
-      await sendFormSubmit(form.action, formData);
-      window.bentosTrackQuote?.(form);
+      const accepted = await sendFormSubmit(form.action, formData);
+      // 202 means the spam trap was filled in: never count it as a lead.
+      if (accepted?.status !== 202) window.bentosTrackQuote?.(form, accepted?.lead);
       markQuoteSuccess();
       formStatus.textContent = "";
       delete formStatus.dataset.state;
@@ -143,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
       btnSubmit.textContent = originalText;
       formStatus.dataset.state = "error";
       formStatus.textContent = err.cause === "timeout"
-        ? "We could not confirm your request. Your entries remain on this page. Please use the call or text buttons below before resubmitting."
+        ? "We could not confirm your request. Your entries remain on this page. Please try again. Sending the same request twice will not create a duplicate. You can also call or text us below."
         : err.cause === "http"
         ? "We could not confirm your request. Your entries remain on this page. Please try again or use the call or text buttons below."
         : "We could not connect. Your entries remain on this page. Check your connection and try again, or use the call or text buttons below.";
