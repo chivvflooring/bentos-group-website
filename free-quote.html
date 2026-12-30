@@ -91,7 +91,7 @@
                 <div class="input-group"><label for="client-phone" class="tech-label">Phone Number</label><input type="tel" id="client-phone" name="Phone" class="form-control" autocomplete="tel" inputmode="tel" placeholder="(678) 000-0000"></div>
                 <div class="input-group"><label for="client-email" class="tech-label">Email Address</label><input type="email" id="client-email" name="Email" class="form-control" autocomplete="email" placeholder="email@example.com"></div>
             </div></fieldset>
-            <details class="optional-section"><summary>How did you find us? (optional)</summary><div class="input-group"><label for="discovery-source" class="tech-label">Where did you first hear about Bento’s Group?</label><select id="discovery-source" name="Customer Reported Discovery" class="form-control"><option value="">Choose if you remember...</option><option>AI assistant (ChatGPT, Gemini, Perplexity or another)</option><option>Google Search or Maps</option><option>Instagram</option><option>Nextdoor</option><option>Facebook</option><option>Friend, neighbor or professional referral</option><option>Other / Not sure</option></select></div></details>
+            <details class="optional-section"><summary>How did you find us? (optional)</summary><div class="input-group"><label for="discovery-source" class="tech-label">Where did you first hear about Bento’s Group?</label><select id="discovery-source" name="Customer Reported Discovery" class="form-control"><option value="">Choose if you remember...</option><option>AI assistant (ChatGPT, Gemini, Perplexity or another)</option><option>Google Search or Maps</option><option>Instagram</option><option>Nextdoor</option><option>Facebook</option><option>Friend, neighbor or professional referral</option><option>I am a past customer</option><option>Other / Not sure</option></select></div></details>
             <details class="optional-section"><summary>Best time to contact you (optional)</summary><div class="input-group"><label for="contact-time" class="tech-label">Best Time to Reach You</label><input id="contact-time" name="Best Contact Time" class="form-control" placeholder="For example: weekday afternoons"></div></details>
             <details id="custom-home-options" class="optional-section"><summary>Custom home planning details (optional)</summary><fieldset><legend>Your Custom Home</legend>
                 <p>Share what you know now. You can request a conversation before choosing a lot or finishing your plans.</p>
@@ -129,13 +129,13 @@
             </details><details id="showroom-options" class="optional-section"><summary>Explore flooring &amp; request a showroom visit (optional)</summary><fieldset id="showroom-appointment"><legend>Flooring Estimate &amp; Showroom Visit</legend>
                 <p style="margin-bottom: 1rem;">Request a flooring estimate and a time to explore materials at our supplier's showroom, DDCC FLOOR INC, 2865 N Berkeley Lake Rd NW #8, Duluth, GA 30096. Bento's Group / CHIVV Flooring will coordinate your visit with the supplier.</p>
                 <div class="form-grid">
-                    <div class="input-group"><label for="showroom-request" class="tech-label">Would you like a showroom appointment?</label><select id="showroom-request" name="Showroom Appointment Request" class="form-control"><option value="No appointment requested">Estimate only / No appointment requested</option><option value="Please arrange a DDCC showroom visit">Yes, please arrange a showroom visit</option></select></div>
+                    <div class="input-group"><label for="showroom-request" class="tech-label">Would you like a showroom appointment?</label><select id="showroom-request" name="Showroom Appointment Request" class="form-control"><option value="">Choose yes or no (optional)</option><option value="No appointment requested">No, estimate only</option><option value="Please arrange a DDCC showroom visit">Yes, please arrange a showroom visit</option></select><p id="showroom-choice-help" role="status" hidden>A date alone does not request a visit. Choose “Yes” above if you would like us to arrange one.</p></div>
                     <div class="input-group"><label for="flooring-type" class="tech-label">Flooring Interest</label><select id="flooring-type" name="Flooring Interest" class="form-control"><option value="">Select if applicable...</option><option>Solid hardwood</option><option>Engineered hardwood</option><option>Luxury vinyl plank (LVP) / Laminate</option><option>Hardwood refinishing</option><option>Commercial vinyl flooring</option><option>Commercial epoxy flooring</option><option>Commercial terrazzo flooring</option><option>Tile</option><option>Stairs</option><option>Need help choosing</option></select></div>
                     <div class="input-group"><label for="showroom-date" class="tech-label">Preferred Visit Date</label><input type="date" id="showroom-date" name="Preferred Showroom Date" class="form-control" aria-describedby="appointment-confirmation"></div>
                     <div class="input-group"><label for="showroom-time" class="tech-label">Preferred Visit Time (Georgia time)</label><input type="time" id="showroom-time" name="Preferred Showroom Time (America/New_York)" class="form-control" aria-describedby="appointment-confirmation"></div>
                     <div class="input-group full-row"><label for="showroom-alternative" class="tech-label">Alternative Times or Visit Notes</label><input type="text" id="showroom-alternative" name="Showroom Alternative Times and Notes" class="form-control" placeholder="For example: weekday afternoons, or please call to discuss"></div>
                 </div>
-                <p id="appointment-confirmation" style="margin-top: 1rem;"><strong>This is an appointment request.</strong> Please wait for our team to confirm the date and time before visiting. For your confirmed visit, tell the showroom team you are working with Bento's Group / CHIVV Flooring.</p>
+                <p id="appointment-confirmation" style="margin-top: 1rem;"><strong>A visit is requested only if you choose “Yes” above.</strong> If you do, please wait for our team to confirm the date and time before visiting. For your confirmed visit, tell the showroom team you are working with Bento's Group / CHIVV Flooring.</p>
             </fieldset>
             </details><p class="next-steps"><strong>What happens next?</strong> We review your request, contact you about the scope, and arrange a measurement or consultation if appropriate. Showroom visits are confirmed separately.</p>
             <div class="stamp-area"><div class="stamp-box"><span class="tech-label">Request Estimate</span><p class="stamp-signature">We’ll use your preferred contact method to discuss your project</p><p class="form-privacy">By submitting, you agree that Bento’s Group may contact you about this request. This does not subscribe you to marketing. Your request is sent securely to our team.</p><button type="submit" class="btn-submit">Submit Request</button><p id="formStatus" role="status" aria-live="polite"></p>
@@ -174,8 +174,13 @@
             errors.push(['phone', 'Please enter a phone number or an email address. One is enough.']);
           }
           const flagged = errors.map(error => error[0]);
-          if (phone && !goodPhone(phone) && !flagged.includes('phone')) errors.push(['phone', phoneMessage]);
-          if (email && !goodEmail(email) && !flagged.includes('email')) errors.push(['email', emailMessage]);
+          const anyMethod = !['Email', 'Phone call', 'Text message'].includes(preference);
+          if (phone && !goodPhone(phone) && !flagged.includes('phone')) {
+            errors.push(anyMethod && !goodEmail(email) ? ['phone', phoneMessage] : ['phone', 'This phone number looks incomplete. Correct it, or remove it and continue.', true]);
+          }
+          if (email && !goodEmail(email) && !flagged.includes('email')) {
+            errors.push(anyMethod && !goodPhone(phone) ? ['email', emailMessage] : ['email', 'This email address looks incomplete. Correct it, or remove it and continue.', true]);
+          }
           return errors;
         };
         // Keep native validation and both submit handlers aligned with the
@@ -200,6 +205,7 @@
             field.removeAttribute('aria-invalid');
             field.removeAttribute('aria-describedby');
             document.getElementById(field.id + '-error')?.remove();
+            field.parentElement.querySelector('.remove-contact')?.remove();
           });
         }
         contactPreference.addEventListener('change', updateContactRequirements);
@@ -290,17 +296,14 @@
           showCityChoice();
         }
         if (service === 'Flooring' && params.get('appointment') === 'showroom') document.getElementById('showroom-options').open = true;
-        if (service === 'Flooring' && params.get('appointment') === 'showroom') {
-          const request = document.getElementById('showroom-request');
-          request.value = 'Please arrange a DDCC showroom visit';
-          Array.from(request.options).forEach(option => option.defaultSelected = option.selected);
-        }
-        // Keep the showroom answer and the visit details consistent.
+        // Only the customer's own choice requests a visit. A link, date, time or note never does.
         const visitRequest = document.getElementById('showroom-request');
         const visitFields = ['showroom-date', 'showroom-time', 'showroom-alternative'].map(id => document.getElementById(id));
         const VISIT = 'Please arrange a DDCC showroom visit';
-        visitFields.forEach(field => field.addEventListener('change', () => { if (field.value.trim()) visitRequest.value = VISIT; }));
-        visitRequest.addEventListener('change', () => { if (visitRequest.value !== VISIT) visitFields.forEach(field => { field.value = ''; }); });
+        const visitHelp = document.getElementById('showroom-choice-help');
+        const showVisitHelp = () => { visitHelp.hidden = visitRequest.value === VISIT || !visitFields.some(field => field.value.trim()); };
+        visitFields.concat(visitRequest).forEach(field => field.addEventListener('change', showVisitHelp));
+        form.addEventListener('reset', () => { setTimeout(showVisitHelp, 0); });
         form.addEventListener('submit', () => { document.getElementById('success-visit').hidden = visitRequest.value !== VISIT; }, true);
         const constructionBox = form.querySelector('input[name="Service"][value="New Construction"]');
         const homeOptions = document.getElementById('custom-home-options');
@@ -430,10 +433,10 @@
               if (!response.ok) throw new Error('HTTP ' + response.status);
               const result = await response.json();
               if (result.success !== true && result.success !== 'true' && result.ok !== true) throw new Error('Request not accepted');
-              return response;
+              return { status: response.status, lead: result.lead };
             })()]);
             // 202 means the spam trap was filled in: never count it as a lead.
-            if (accepted.status !== 202) window.bentosTrackQuote?.(form);
+            if (accepted.status !== 202) window.bentosTrackQuote?.(form, accepted.lead);
             markQuoteSuccess();
             status.textContent = '';
             delete status.dataset.state;
