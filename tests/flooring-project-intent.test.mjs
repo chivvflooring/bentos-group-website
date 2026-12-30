@@ -33,7 +33,8 @@ for (const [slug, city] of [
       const d = quote.window.document;
       const data = new quote.window.FormData(d.querySelector('form'));
       assert.equal(data.get('Service'), 'Flooring');
-      assert.equal(d.querySelector('#location').value, city);
+      assert.equal(d.querySelector('#location').value, '');
+      assert.equal(d.querySelector('#use-page-city').textContent, `Use ${city}`);
       assert.equal(data.get('Inquiry Source Page'), `/${slug}`);
       assert.equal(data.get('Campaign Tag'), 'flooring-instagram-organic');
       const project = new URL(link.href).searchParams.get('flooring_project');

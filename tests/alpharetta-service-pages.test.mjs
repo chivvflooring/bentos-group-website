@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 
-for (const [slug, value] of [['gutters', 'Handyman / Repair'], ['exterior-repairs', 'Handyman / Repair'], ['painting-alpharetta-ga', 'painting']]) {
+for (const [slug, value] of [['gutters', 'Gutters'], ['exterior-repairs', 'Exterior Repairs'], ['painting-alpharetta-ga', 'painting']]) {
   test(`${slug} is indexable, linked and leads to a prefilled quote with its source`, () => {
     const page = new JSDOM(fs.readFileSync(`${slug}.html`, 'utf8'), { url: `https://bentos-group.com/${slug}` });
     const d = page.window.document;

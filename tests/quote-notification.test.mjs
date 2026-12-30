@@ -29,7 +29,7 @@ test('valid quote emails only the owner and keeps the verified customer reply ad
     env: { RESEND_API_KEY: 'test-key' },
     fetch: async (_url, options) => {
       outbound = JSON.parse(options.body);
-      return { ok: true, status: 200, headers: { get: () => null } };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) };
     }
   });
   assert.equal(result.statusCode, 201);
@@ -46,7 +46,7 @@ test('phone-only quote is accepted without inventing a reply email', async () =>
     env: { RESEND_API_KEY: 'test-key' },
     fetch: async (_url, options) => {
       outbound = JSON.parse(options.body);
-      return { ok: true, status: 200, headers: { get: () => null } };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) };
     }
   });
   assert.equal(result.statusCode, 201);
@@ -80,13 +80,42 @@ test('provider failure cannot be presented as a successful quote', async () => {
   assert.equal(JSON.parse(result.body).ok, undefined);
 });
 
-test('a link in the name or city is treated as spam and never emailed', async () => {
-  let calls = 0;
-  const result = await handler(event({ Name: 'New message https://example.com', Location: 'https://example.com', Phone: '6785550100' }), {}, {
-    env: { RESEND_API_KEY: 'test-key' }, fetch: async () => { calls += 1; }
+async function deliver(params) {
+  let outbound;
+  const result = await handler(event(params), {}, {
+    env: { RESEND_API_KEY: 'test-key' },
+    fetch: async (_url, options) => { outbound = JSON.parse(options.body); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) }; }
   });
-  assert.equal(result.statusCode, 202);
-  assert.equal(calls, 0);
+  return { result, outbound };
+}
+
+test('a link in the name or city is labelled, not silently dropped', async () => {
+  const { result, outbound } = await deliver({ Name: 'Ann https://example.com', Location: 'https://example.com', Phone: '6785550100' });
+  assert.equal(result.statusCode, 201);
+  assert.match(outbound.subject, /^\[POSSIBLE SPAM\]/);
+  assert.doesNotMatch(outbound.subject, /https?:/);
+  assert.match(outbound.text, /6785550100/);
+});
+
+test('source page and campaign reach the owner email', async () => {
+  const { outbound } = await deliver({ Name: 'Pat', Location: 'Roswell', Phone: '6785550100',
+    'Inquiry Source Page': '/bathroom-remodeling-roswell-ga', 'Campaign Label': 'Google Business Profile — Website link' });
+  assert.match(outbound.text, /Inquiry Source Page: \/bathroom-remodeling-roswell-ga/);
+  assert.match(outbound.text, /Campaign Label: Google Business Profile/);
+});
+
+test('a visit date never appears beside "No appointment requested"', async () => {
+  const base = { Name: 'Pat', Location: 'Roswell', Phone: '6785550100', 'Showroom Appointment Request': 'No appointment requested' };
+  const dated = await deliver({ ...base, 'Preferred Showroom Date': '2027-01-15' });
+  assert.doesNotMatch(dated.outbound.text, /No appointment requested/);
+  assert.match(dated.outbound.text, /Not requested\. The customer entered visit details/);
+  assert.match(dated.outbound.text, /2027-01-15/);
+  assert.match((await deliver(base)).outbound.text, /No appointment requested/);
+});
+
+test('owner delivery checks are marked as tests', async () => {
+  const { outbound } = await deliver({ Name: 'SYSTEM TEST — NOT A CUSTOMER — BENTO QA', Location: 'Roswell', Email: 'charlesbgroup@gmail.com' });
+  assert.match(outbound.subject, /^\[TEST\] \[LOCAL\]/);
 });
 
 test('requests are labelled by area without being discarded', () => {
