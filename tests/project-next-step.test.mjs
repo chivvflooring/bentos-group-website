@@ -29,7 +29,7 @@ for (const [page,source] of [['index','home'],['gallery','gallery']]) {
       const expected = {'new-construction':'New Construction',flooring:'Flooring',kitchen:'Kitchen Remodeling',bathroom:'Bathroom Remodeling',painting:'painting',decks:'Decks & Porches'}[href.searchParams.get('service')];
       assert.equal(form.window.document.querySelector('input[name="Service"]:checked').value,expected);
       assert.equal(form.window.document.querySelector('input[name="Inquiry Source Page"]').value,expectedPage);
-      assert.equal(form.window.document.querySelectorAll('input[required]').length,3);
+      assert.equal(form.window.document.querySelectorAll('input[required]').length,2);
       form.window.close();
     }
     dom.window.close();

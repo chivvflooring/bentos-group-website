@@ -29,7 +29,7 @@ test('valid quote emails only the owner and keeps the verified customer reply ad
     env: { RESEND_API_KEY: 'test-key' },
     fetch: async (_url, options) => {
       outbound = JSON.parse(options.body);
-      return { ok: true, status: 200, headers: { get: () => null } };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) };
     }
   });
   assert.equal(result.statusCode, 201);
@@ -46,7 +46,7 @@ test('phone-only quote is accepted without inventing a reply email', async () =>
     env: { RESEND_API_KEY: 'test-key' },
     fetch: async (_url, options) => {
       outbound = JSON.parse(options.body);
-      return { ok: true, status: 200, headers: { get: () => null } };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) };
     }
   });
   assert.equal(result.statusCode, 201);
@@ -84,7 +84,7 @@ async function deliver(params) {
   let outbound;
   const result = await handler(event(params), {}, {
     env: { RESEND_API_KEY: 'test-key' },
-    fetch: async (_url, options) => { outbound = JSON.parse(options.body); return { ok: true, status: 200, headers: { get: () => null } }; }
+    fetch: async (_url, options) => { outbound = JSON.parse(options.body); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'qa' }) }; }
   });
   return { result, outbound };
 }

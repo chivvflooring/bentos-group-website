@@ -48,17 +48,17 @@ for (const moduleEnabled of [true, false]) {
     assert.equal(delivered[0]._replyto, 'private@example.com');
     assert.equal(w.dataLayer.filter(e => e.event === 'generate_lead').length, 1);
     assert.ok(!JSON.stringify(w.dataLayer).includes('private@example.com'));
-    // A successful reset restores the default phone path for another request.
+    // A successful reset restores the either-contact default for another request.
     // The reset listener updates requirements in a later task, after native
     // controls reset. Wait for that observable state instead of a 10ms race.
     const resetDeadline = Date.now() + 1000;
-    while (!d.getElementById('client-phone').required && Date.now() < resetDeadline) await tick();
-    assert.equal(d.getElementById('client-phone').required, true);
+    while (d.getElementById('client-email').required && Date.now() < resetDeadline) await tick();
+    assert.equal(d.getElementById('client-phone').required, false);
     assert.equal(d.getElementById('client-email').required, false);
   });
 
   for (const method of ['Phone call', 'Text message', 'No preference']) {
-    test(`${moduleEnabled ? 'module' : 'fallback'}: ${method} works without email and needs a phone`, async t => {
+    test(`${moduleEnabled ? 'module' : 'fallback'}: ${method} works with only a phone and rejects a missing contact`, async t => {
       const { d, delivered, preference, submit } = await setup(t, moduleEnabled);
       preference(method);
       submit(); await tick();
