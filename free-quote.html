@@ -186,6 +186,9 @@
         const campaigns = {'project-helper': 'Website project helper', 'google-business-flooring': 'Google Business Profile – Flooring', 'facebook-flooring': 'Facebook – Flooring', 'instagram-flooring': 'Instagram – Flooring', 'nextdoor-flooring': 'Nextdoor – Flooring'};
         services.decks = 'Decks & Porches';
         pages.decks = '/decks';
+        services.repairs = 'Handyman / Repair';
+        ['gutters', 'exterior-repairs', 'painting-alpharetta-ga'].forEach(slug => { pages[slug] = '/' + slug; });
+        Object.assign(pages, {'wood-rot-repair-alpharetta': '/wood-rot-repair-alpharetta-ga', 'drywall-repair-alpharetta': '/drywall-repair-painting-alpharetta-ga', 'basement-finishing-alpharetta': '/basement-finishing-alpharetta-ga'});
         const key = params.get('service');
         const service = Object.prototype.hasOwnProperty.call(services, key) ? services[key] : '';
         const cityKey = params.get('city');
