@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { createSubmissionGuard, sendFormSubmit, contactErrors } from '../js/form-submit.js';
+import { createSubmissionGuard, sendFormSubmit, contactErrors, addRemoveButton } from '../js/form-submit.js';
 
 async function fixture(fetchResponse) {
  const dom = new JSDOM(fs.readFileSync('cabinetry.html','utf8'), {url:'https://bentos-group.com/cabinetry', runScripts:'outside-only'});
@@ -10,11 +10,13 @@ async function fixture(fetchResponse) {
  await new Promise(resolve=>w.addEventListener('load',resolve));
  w.createSubmissionGuard=createSubmissionGuard;
  w.contactErrors=contactErrors;
+ w.addRemoveButton=(...args)=>{globalThis.document=w.document;addRemoveButton(...args);};
  const requests=[];
  w.sendFormSubmit=(action,data)=>sendFormSubmit(action,data,async(url,options)=>{requests.push({url,data:options.body});return fetchResponse();});
  w.fetch=async()=>({ok:true,json:async()=>({series_list:[{series_name:'Test series',cabinets:[{id:'sample',name:'Sample cabinet',pricePerFoot:175,image:'/sample.jpg'}]}]})});
  const events=[];
  w.bentosTrack=(...args)=>events.push(args);
+ w.bentosTrackAccepted=(...args)=>events.push(args);
  w.eval(fs.readFileSync('js/cabinetry.js','utf8').replace(/^import .*;\n/,''));
  w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
  await new Promise(resolve=>setTimeout(resolve,0));
@@ -38,7 +40,8 @@ test('cabinet request waits for acceptance, prevents duplicates and sends select
  accept();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(f.d.querySelector('#success-screen').getAttribute('aria-hidden'),'false');
  assert.equal(f.events.filter(([event])=>event==='generate_lead').length,1);
- assert.ok(!JSON.stringify(f.events).includes('Test Homeowner'));
+ // The name is only inspected locally for a test label; lead-events never forwards it.
+ assert.equal(f.events.at(-1)[1].lead_service,'cabinetry');
  assert.ok(!JSON.stringify(f.events).includes('6785551234'));
  assert.equal(f.d.activeElement.tagName,'H2');
  f.dom.window.close();

@@ -108,7 +108,7 @@ test('a visit date never appears beside "No appointment requested"', async () =>
   const base = { Name: 'Pat', Location: 'Roswell', Phone: '6785550100', 'Showroom Appointment Request': 'No appointment requested' };
   const dated = await deliver({ ...base, 'Preferred Showroom Date': '2027-01-15' });
   assert.doesNotMatch(dated.outbound.text, /No appointment requested/);
-  assert.match(dated.outbound.text, /Please confirm with the customer/);
+  assert.match(dated.outbound.text, /Not requested\. The customer entered visit details/);
   assert.match(dated.outbound.text, /2027-01-15/);
   assert.match((await deliver(base)).outbound.text, /No appointment requested/);
 });

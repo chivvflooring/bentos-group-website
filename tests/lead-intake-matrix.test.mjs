@@ -114,7 +114,7 @@ test('failed, refused or unreferenced deliveries never report success', async ()
 
 test('a visit date without an explicit request is never booked', async () => {
   const result = await send(quote, { ...person, Phone: '6785550100', 'Preferred Showroom Date': '2027-01-15' });
-  assert.match(result.sent[0].text, /Showroom Appointment Request: Please confirm with the customer/);
+  assert.match(result.sent[0].text, /Showroom Appointment Request: Not requested\./);
 });
 
 test('reports separate the services without customer details', t => {

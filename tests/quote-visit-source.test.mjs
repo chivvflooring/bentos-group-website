@@ -22,13 +22,26 @@ const change = (window, id, value) => {
   field.dispatchEvent(new window.Event('change', { bubbles: true }));
 };
 
-test('entering a visit date requests the visit, and declining clears it', () => {
-  const window = open('https://bentos-group.com/free-quote');
-  const doc = window.document;
-  change(window, 'showroom-date', '2027-01-15');
-  assert.equal(doc.getElementById('showroom-request').value, 'Please arrange a DDCC showroom visit');
-  change(window, 'showroom-request', 'No appointment requested');
-  assert.equal(doc.getElementById('showroom-date').value, '');
+test('only an explicit choice requests a showroom visit', () => {
+  for (const url of ['https://bentos-group.com/free-quote', 'https://bentos-group.com/free-quote?service=flooring&appointment=showroom']) {
+    const window = open(url);
+    const doc = window.document;
+    const answer = doc.getElementById('showroom-request');
+    const help = doc.getElementById('showroom-choice-help');
+    assert.equal(answer.value, '', 'a link must not choose for the customer');
+    assert.equal(help.hidden, true);
+    for (const [id, value] of [['showroom-date', '2027-01-15'], ['showroom-time', '10:30'], ['showroom-alternative', 'weekday afternoons']]) {
+      change(window, id, value);
+      assert.equal(answer.value, '', `${id} must not request a visit`);
+      assert.equal(help.hidden, false);
+    }
+    doc.getElementById('reformaForm').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    assert.equal(doc.getElementById('success-visit').hidden, true, 'the confirmation must not mention a visit');
+    change(window, 'showroom-request', 'Please arrange a DDCC showroom visit');
+    assert.equal(help.hidden, true);
+    change(window, 'showroom-request', 'No appointment requested');
+    assert.equal(doc.getElementById('showroom-date').value, '2027-01-15', 'entries are never erased');
+  }
 });
 
 test('priority pages keep their source even without a referrer', () => {
