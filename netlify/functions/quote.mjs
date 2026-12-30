@@ -1,6 +1,8 @@
-const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
-const OWNER_EMAIL = 'charlesbgroup@gmail.com';
-const SENDER = "Bento's Group Website <leads@bentos-group.com>";
+import { contactErrors } from '../../js/contact-rules.js';
+import { ownerEmail, sendLead } from '../lib/lead-delivery.mjs';
+import { LINK, subjectLabel } from '../lib/lead-labels.mjs';
+export { isLinkSpam, isOwnerTest, leadLabel, subjectLabel } from '../lib/lead-labels.mjs';
+
 const MAX_BODY_BYTES = 20_000;
 const ALLOWED_FIELDS = [
   'Name', 'Location', 'Phone', 'Email', 'Preferred Contact Method', 'Best Contact Time',
@@ -12,7 +14,7 @@ const ALLOWED_FIELDS = [
   'Preferred Showroom Time (America/New_York)', 'Showroom Alternative Times and Notes',
   'Custom Home Lot Status', 'Custom Home Plans Status', 'Custom Home Size Sq Ft',
   'Custom Home Budget Scope', 'Inquiry Source Page', 'Campaign Source', 'Campaign Tag',
-  'Campaign Label'
+  'Campaign Label', 'Cabinet Style', 'Cabinet Series', 'Linear Feet'
 ];
 
 function response(statusCode, body) {
@@ -33,10 +35,6 @@ function escapeHtml(value) {
   return value.replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
-}
-
-function validEmail(value) {
-  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function parseBody(event) {
@@ -70,34 +68,6 @@ function submittedFields(data) {
     .filter(([, value]) => value);
 }
 
-// Google searches in Georgia bring real homeowners; the form also attracts sales
-// pitches. Nothing uncertain is discarded: the label only helps the owner reply
-// to local requests first. A link in the name or city is almost always spam, so it is
-// labelled, never dropped while telling the visitor that it was delivered.
-const LINK = /https?:|www\.|<a\b/i;
-const GA_PLACES = /\b(alpharetta|roswell|johns creek|milton|cumming|forsyth|sandy springs|dunwoody|buckhead|atlanta|brookhaven|marietta|woodstock|acworth|canton|kennesaw|suwanee|duluth|norcross|buford|dawsonville|ga|georgia)\b/i;
-const GA_ZIP = /\b(30\d{3}|31\d{3}|398\d{2}|399\d{2})\b/;
-
-export function isLinkSpam(name, location) {
-  return LINK.test(name) || LINK.test(location);
-}
-
-export function leadLabel(location) {
-  if (GA_PLACES.test(location) || GA_ZIP.test(location)) return 'LOCAL';
-  return /\b\d{5}\b/.test(location) ? 'OUT OF AREA?' : 'CHECK CITY';
-}
-
-// Labelled owner checks must never be counted as customers.
-export function isOwnerTest(name, email) {
-  const label = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
-  return label.startsWith('SYSTEM TEST NOT A CUSTOMER') && email === OWNER_EMAIL;
-}
-
-export function subjectLabel(name, location, email) {
-  if (isOwnerTest(name, email)) return `[TEST] [${leadLabel(location)}]`;
-  return isLinkSpam(name, location) ? '[POSSIBLE SPAM]' : `[${leadLabel(location)}]`;
-}
-
 export async function handler(event, _context, dependencies = {}) {
   if (event.httpMethod !== 'POST') return response(405, { error: 'Method not allowed.' });
 
@@ -112,15 +82,13 @@ export async function handler(event, _context, dependencies = {}) {
   const location = clean(data.Location, 160);
   const phone = clean(data.Phone, 60);
   const email = clean(data.Email, 254).toLowerCase();
-  if (name.length < 2 || location.length < 2 || (!phone && !email) || (email && !validEmail(email))) {
-    return response(400, { error: 'Please provide a name, project city or ZIP, and valid contact details.' });
+  if (name.length < 2 || location.length < 2) {
+    return response(400, { error: 'Please provide your name and the project city or ZIP.' });
   }
-  if (phone && phone.replace(/\D/g, '').length < 7) {
-    return response(400, { error: 'Please provide a valid phone number.' });
-  }
+  const [contactError] = contactErrors(clean(data['Preferred Contact Method'], 40), phone, email);
+  if (contactError) return response(400, { error: contactError[1] });
 
   const env = dependencies.env || process.env;
-  const fetchImpl = dependencies.fetch || fetch;
   if (!env.RESEND_API_KEY) {
     console.error('Quote notification is missing Resend configuration.');
     return response(503, { error: 'Quote delivery is temporarily unavailable.' });
@@ -140,36 +108,20 @@ export async function handler(event, _context, dependencies = {}) {
   ).join('');
 
   const payload = {
-    from: SENDER,
-    to: [OWNER_EMAIL],
+    to: [ownerEmail],
     subject,
     text,
     html: `<h1>New website quote request</h1><table style="border-collapse:collapse">${htmlRows}</table><p>Source: Bento’s Group estimate form</p>`
   };
   if (email) payload.reply_to = email;
 
-  let providerResponse;
-  try {
-    providerResponse = await fetchImpl(RESEND_EMAILS_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-  } catch (error) {
-    console.error('Quote notification could not connect to email provider.', { message: error.message });
-    return response(502, { error: 'Quote delivery is temporarily unavailable.' });
-  }
-
-  if (!providerResponse.ok) {
-    const requestId = providerResponse.headers?.get?.('x-request-id') || null;
-    console.error('Quote notification provider rejected request.', { status: providerResponse.status, requestId });
-    return response(502, { error: 'Quote delivery is temporarily unavailable.' });
-  }
+  // The provider ignores an identical repeat within 24 hours, so a customer can
+  // retry safely after a lost connection. Only a provider reference is success.
+  let reference = '';
+  try { reference = await sendLead('quote', payload, dependencies); }
+  catch (error) { console.error('Quote notification could not be confirmed.', { message: error.message }); }
+  if (!reference) return response(502, { error: 'Quote delivery is temporarily unavailable.' });
 
   console.info('Website quote notification accepted.', { service: services.slice(0, 100), hasEmail: Boolean(email) });
-  return response(201, { ok: true });
+  return response(201, { ok: true, reference });
 }

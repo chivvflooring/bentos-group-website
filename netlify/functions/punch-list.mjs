@@ -1,4 +1,8 @@
 import { services, estimate } from '../../js/punch-pricing.js';
+import { contactErrors } from '../../js/contact-rules.js';
+import { ownerEmail, sendLead } from '../lib/lead-delivery.mjs';
+import { subjectLabel } from '../lib/lead-labels.mjs';
+const contactOptions=['No preference','Phone call','Text message','Email'];
 const reply=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(body)});
 export async function handler(event,context,deps={}){
  if(event.httpMethod!=='POST')return reply(405,{error:'Method not allowed'});
@@ -7,8 +11,10 @@ export async function handler(event,context,deps={}){
  if(!d||typeof d!=='object'||Array.isArray(d))return reply(400,{error:'Invalid request'});
  if(d.website)return reply(202,{ok:true});
  const clean=(v,max=3000)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,max):'';
- const name=clean(d.name,120),email=clean(d.email,254),zip=clean(d.zip,10),phone=clean(d.phone,40);
- if(name.length<2||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{5}(-\d{4})?$/.test(zip)||phone.replace(/\D/g,'').length<10||!Array.isArray(d.items)||d.items.length<1||d.items.length>services.length)return reply(400,{error:'Check your contact details and select at least one repair.'});
+ const name=clean(d.name,120),email=clean(d.email,254).toLowerCase(),zip=clean(d.zip,10),phone=clean(d.phone,40);
+ const contact=contactOptions.includes(d.contactMethod)?d.contactMethod:'No preference';
+ const [contactError]=contactErrors(contact,phone,email);if(contactError)return reply(400,{error:contactError[1]});
+ if(name.length<2||!/^\d{5}(-\d{4})?$/.test(zip)||!Array.isArray(d.items)||d.items.length<1||d.items.length>services.length)return reply(400,{error:'Check your name and property ZIP, and select at least one repair.'});
  let totals;try{if(new Set(d.items.map(i=>i.id)).size!==d.items.length)throw Error();totals=estimate(d.items);}catch{return reply(400,{error:'Check selected services and quantities.'});}
  if(!Array.isArray(d.photos)||d.photos.length>5)return reply(400,{error:'Choose up to 5 photos.'});
  let bytes=0;const attachments=[];
@@ -16,6 +22,10 @@ export async function handler(event,context,deps={}){
  if(bytes>3000000)return reply(413,{error:'Please keep photos under 3 MB total.'});
  const env=deps.env||process.env;if(!env.RESEND_API_KEY)return reply(503,{error:'Delivery is unavailable. Your list is still here; please call (678) 571-7028.'});
  const items=d.items.map(i=>{const s=services.find(s=>s.id===i.id);return `${s.name}: ${i.quantity} ${s.unit||'item(s)'} — ${s.min?`$${s.min*i.quantity}–$${s.max*i.quantity} reference labor`:'Photo review needed'}`;});
- const text=[`New Punch List request`, `Name: ${name}`,`Email: ${email}`,`Phone: ${phone}`,`ZIP: ${zip}`,...items,`Reference labor subtotal: $${totals.low}–$${totals.high}; ${totals.review} service(s) need review. Not a final quote.`, `Details: ${clean(d.details)}`,`Timing: ${clean(d.timing,100)}`,`Campaign: ${clean(d.campaign,100)}`,`Service link: ${clean(d.interest,100)}`,`Photos: ${attachments.length}`].join('\n');
- try{const r=await (deps.fetch||fetch)('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:"Bento's Group Website <leads@bentos-group.com>",to:['charlesbgroup@gmail.com'],reply_to:email,subject:`Website Punch List — ${zip}`,text,attachments})});if(!r.ok)return reply(502,{error:'Delivery could not be confirmed. Please retry or call (678) 571-7028.'});const result=await r.json();if(!result.id)return reply(502,{error:'Delivery could not be confirmed.'});return reply(201,{ok:true,reference:result.id});}catch{return reply(502,{error:'Connection failed. Your list is still here. Please try again.'});}
+ const text=[`New Punch List request`, `Name: ${name}`,`Email: ${email}`,`Phone: ${phone}`,`ZIP: ${zip}`,...items,`Reference labor subtotal: $${totals.low}–$${totals.high}; ${totals.review} service(s) need review. Not a final quote.`, `Details: ${clean(d.details)}`,`Timing: ${clean(d.timing,100)}`,`Contact preference: ${contact}`,`Source: ${clean(d.source,100)}`,`Campaign: ${clean(d.campaign,100)}`,`Service link: ${clean(d.interest,100)}`,`Photos: ${attachments.length}`].join('\n');
+ // A provider reference is the only proof of acceptance. An identical retry is not emailed twice.
+ const message={to:[ownerEmail],subject:`${subjectLabel(name,zip,email)} Website Punch List — ${zip}`,text,attachments};if(email)message.reply_to=email;
+ try{const reference=await sendLead('punch-list',message,deps);if(reference)return reply(201,{ok:true,reference});}
+ catch(error){console.error('Punch List delivery could not be confirmed.',{message:error.message});}
+ return reply(502,{error:'Delivery could not be confirmed. Please try again or call (678) 571-7028.'});
 }
