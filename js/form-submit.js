@@ -1,4 +1,4 @@
-export { contactErrors } from './contact-rules.js';
+export { contactErrors, addRemoveButton } from './contact-rules.js';
 
 export function createSubmissionGuard() {
   let processing = false;
@@ -80,7 +80,7 @@ export async function sendFormSubmit(action, formData, fetchImpl = fetch, timeou
       if (result.success !== true && result.success !== "true" && result.ok !== true) {
         throw new Error("Form service did not accept request", { cause: "http" });
       }
-      return response;
+      return { status: response.status, lead: result.lead };
     })()]);
   } finally {
     clearTimeout(timer);

@@ -1,4 +1,4 @@
-import { createSubmissionGuard, sendFormSubmit, contactErrors } from './form-submit.js';
+import { createSubmissionGuard, sendFormSubmit, contactErrors, addRemoveButton } from './form-submit.js';
 const submissionGuard = createSubmissionGuard();
 
 /**
@@ -185,9 +185,20 @@ async function handleFormSubmit(e) {
     errors.push(...contactErrors(field('contactPreference').value, field('phone').value.trim(), field('email').value.trim()));
     if (!field('linearFeet').checkValidity()) errors.push(['linearFeet', 'Please check the linear feet, or leave it blank.']);
     DOM.form.querySelectorAll('.invalid').forEach(input => { input.classList.remove('invalid'); input.removeAttribute('aria-invalid'); });
+    DOM.form.querySelectorAll('.remove-contact').forEach(button => button.remove());
     if (errors.length) {
         DOM.errorMsg.textContent = errors.map(([, message]) => message).join(' ');
-        errors.forEach(([id]) => { field(id).classList.add('invalid'); field(id).setAttribute('aria-invalid', 'true'); });
+        errors.forEach(([id, , optional]) => {
+            const input = field(id);
+            input.classList.add('invalid');
+            input.setAttribute('aria-invalid', 'true');
+            if (optional) addRemoveButton(input, id, note => {
+                input.classList.remove('invalid');
+                input.removeAttribute('aria-invalid');
+                DOM.errorMsg.textContent = note;
+                DOM.form.querySelector('button[type="submit"]').focus();
+            });
+        });
         field(errors[0][0]).focus();
         window.bentosTrack?.('estimate_form_error', { error_type: 'validation' });
         return;
@@ -208,8 +219,7 @@ async function handleFormSubmit(e) {
     try {
         const accepted = await sendFormSubmit(DOM.form.action, formData);
         calculateAndShowEstimate(linearFeet);
-        const ownerTest = /^SYSTEM TEST/i.test(formData.get('Name')) && formData.get('Email').trim().toLowerCase() === 'charlesbgroup@gmail.com';
-        if (accepted?.status !== 202) window.bentosTrack?.(ownerTest ? 'quote_test_success' : 'generate_lead', { lead_category: 'kitchens', lead_service: 'cabinetry' });
+        if (accepted?.status !== 202) window.bentosTrackAccepted?.('generate_lead', { name: formData.get('Name'), lead: accepted?.lead, lead_category: 'kitchens', lead_service: 'cabinetry' });
     } catch (error) {
         DOM.errorMsg.textContent = error.cause === 'timeout'
             ? 'We could not confirm your request in time. Your details are still here. Please try again, or call or text (678) 571-7028.'

@@ -1,5 +1,5 @@
-import {MAX_PHOTOS,MAX_ORIGINAL_BYTES,preparePhoto} from './repair-photos.js';
-import {contactErrors} from './contact-rules.js';
+import {MAX_PHOTOS,MAX_ORIGINAL_BYTES,MAX_TOTAL_BYTES,preparePhoto} from './repair-photos.js';
+import {contactErrors,addRemoveButton} from './contact-rules.js';
 import {services,estimate} from './punch-pricing.js';
 const form=document.querySelector('#repair-form'),container=document.querySelector('#services'),status=document.querySelector('#status'),photoInput=document.querySelector('#repair-photos');
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
@@ -20,6 +20,12 @@ let selection = 0;
 let photoWork = Promise.resolve();
 let sending = false;
 
+// iPhones convert HEIC to JPEG by themselves when only standard types are requested.
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (ios) photoInput.accept = 'image/jpeg,image/png,image/webp';
+form.noValidate = true;
+let photoNote = '';
+
 // Photos are resized on the device. One unreadable photo never blocks the request.
 async function readPhotos() {
   const revision = ++selection;
@@ -28,38 +34,82 @@ async function readPhotos() {
   previewUrls = [];
   preview.replaceChildren();
   photos = [];
+  photoNote = '';
   photoStatus.textContent = '';
   clearPhotos.hidden = !files.length;
   if (!files.length) return;
-  photoStatus.textContent = 'Getting your photos ready…';
-  const ready = [];
-  let skipped = Math.max(0, files.length - MAX_PHOTOS);
-  for (const file of files.slice(0, MAX_PHOTOS)) {
+  const ready = [], problems = [];
+  let total = 0;
+  for (const [index, file] of files.entries()) {
+    const label = `Photo ${index + 1}${file.name ? ` (${file.name.slice(0, 40)})` : ''}`;
+    if (index >= MAX_PHOTOS) { problems.push(`${label}: only ${MAX_PHOTOS} photos fit`); continue; }
+    photoStatus.textContent = `Getting photo ${index + 1} of ${Math.min(files.length, MAX_PHOTOS)} ready…`;
+    if (file.size > MAX_ORIGINAL_BYTES) { problems.push(`${label}: file is too large`); continue; }
     try {
-      if (file.size > MAX_ORIGINAL_BYTES) throw new Error('Too large');
       const photo = await preparePhoto(file);
       if (revision !== selection) return;
-      ready.push(photo);
+      if (total + photo.size > MAX_TOTAL_BYTES) { problems.push(`${label}: too large with the others`); continue; }
+      total += photo.size;
+      ready.push({ photo, label });
     } catch {
       if (revision !== selection) return;
-      skipped++;
+      problems.push(`${label}: this device could not open it`);
     }
   }
-  photos = ready;
-  for (const photo of photos) {
+  photos = ready.map(({ photo }) => photo);
+  photoNote = problems.join('; ');
+  for (const { photo, label } of ready) {
     const image = document.createElement('img');
     image.src = URL.createObjectURL(photo);
     previewUrls.push(image.src);
-    image.alt = 'Selected repair photo';
+    image.alt = label;
     preview.append(image);
   }
   photoStatus.textContent = `${ready.length} ${ready.length === 1 ? 'photo is' : 'photos are'} ready.` +
-    (skipped ? ` ${skipped} could not be added. You can still send your list and text us the rest at (678) 571-7028.` : '');
+    (problems.length ? ` Not attached: ${photoNote}. You can still send your list and text us those photos at (678) 571-7028.` : '');
+}
+// If the customer changes the photos while we wait, wait for the new choice too.
+async function photosReady() {
+  let work;
+  do { work = photoWork; await work; } while (work !== photoWork);
+}
+function clearContactErrors() {
+  form.querySelectorAll('.remove-contact, .contact-error').forEach(element => element.remove());
+  for (const name of ['name', 'zip', 'phone', 'email']) form.elements[name].removeAttribute('aria-invalid');
+}
+function showContactError([name, message, optional]) {
+  const input = form.elements[name];
+  const note = document.createElement('span');
+  note.className = 'contact-error';
+  note.setAttribute('role', 'alert');
+  note.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  input.after(note);
+  if (optional) addRemoveButton(input, name, text => {
+    clearContactErrors(); status.dataset.error = 'false'; status.textContent = text; button.focus();
+  });
+}
+function offerWithoutPhotos() {
+  if (!photos.length || document.querySelector('#send-without-photos')) return;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.id = 'send-without-photos';
+  retry.textContent = 'Send without photos';
+  retry.addEventListener('click', () => {
+    const count = photos.length;
+    photoInput.value = '';
+    photoWork = readPhotos();
+    photoNote = `${count} left out because sending with photos did not work`;
+    retry.remove();
+    form.requestSubmit();
+  });
+  status.after(retry);
 }
 photoInput.addEventListener('change', () => { photoWork = readPhotos(); });
 clearPhotos.addEventListener('click', () => { photoInput.value = ''; photoWork = readPhotos(); photoInput.focus(); });
 
 form.elements.contactMethod.addEventListener('change', event => {
+  clearContactErrors();
   contactHelp.textContent = event.target.value === 'Email' ? 'Email is required. Phone is optional.'
     : event.target.value === 'No preference' ? 'Phone or email. One is enough.' : 'Phone is required. Email is optional.';
 });
@@ -78,29 +128,39 @@ form.addEventListener('submit', async event => {
   status.dataset.error = 'true';
   if (!selected.length) { status.textContent = 'Choose at least one repair.'; return; }
   try { estimate(selected); } catch { status.textContent = 'Check your repair quantities.'; return; }
-  const [contactError] = contactErrors(form.elements.contactMethod.value, form.elements.phone.value.trim(), form.elements.email.value.trim());
-  if (contactError) {
-    status.textContent = contactError[1];
-    form.elements[contactError[0]].focus();
+  clearContactErrors();
+  const errors = [];
+  if (form.elements.name.value.trim().length < 2) errors.push(['name', 'Please enter your name.']);
+  errors.push(...contactErrors(form.elements.contactMethod.value, form.elements.phone.value.trim(), form.elements.email.value.trim()));
+  if (!/^\d{5}(-\d{4})?$/.test(form.elements.zip.value.trim())) errors.push(['zip', 'Please enter the 5-digit ZIP of the property.']);
+  if (errors.length) {
+    errors.forEach(showContactError);
+    status.textContent = `${errors[0][1]} Nothing you entered was lost.`;
+    form.elements[errors[0][0]].focus();
     window.bentosTrack?.('estimate_form_error', { error_type: 'validation' });
     return;
   }
 
   sending = true;
   button.disabled = true;
+  photoInput.disabled = clearPhotos.disabled = true;
+  document.querySelector('#send-without-photos')?.remove();
   status.dataset.error = 'false';
   status.textContent = 'Sending your request…';
   let timer;
   try {
-    await photoWork;
+    await photosReady();
     const data = Object.fromEntries(new FormData(form));
     const attachments = await Promise.all(photos.map(encode));
     const controller = new AbortController();
-    timer = setTimeout(() => controller.abort(), 25000);
+    // Photos need longer on a slow connection: allow for about 40 KB a second.
+    const photoBytes = photos.reduce((sum, photo) => sum + photo.size, 0);
+    if (photos.length) status.textContent = 'Sending your request and photos. This can take a minute or two on a slow connection…';
+    timer = setTimeout(() => controller.abort(), 25000 + photoBytes * 1.34 / 40);
     const response = await fetch('/.netlify/functions/punch-list', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, items: selected, photos: attachments,
+      body: JSON.stringify({ ...data, items: selected, photos: attachments, photoNote,
         details: document.querySelector('#details').value,
         campaign: (params.get('utm_campaign') || '').slice(0, 100),
         source: (params.get('utm_source') || '').slice(0, 100),
@@ -112,8 +172,7 @@ form.addEventListener('submit', async event => {
     status.textContent = 'Your request was accepted for delivery. We’ll review the scope and contact you to confirm pricing. No work is booked yet.';
     button.textContent = 'Request sent';
     if (response.status !== 202) {
-      const ownerTest = /^SYSTEM TEST/i.test(data.name) && data.email.trim().toLowerCase() === 'charlesbgroup@gmail.com';
-      window.bentosTrack?.(ownerTest ? 'punch_list_test_success' : 'punch_list_submitted', { lead_service: 'punch_list' });
+      window.bentosTrackAccepted?.('punch_list_submitted', { name: data.name, lead: body.lead, lead_service: 'punch_list' });
     }
   } catch (error) {
     window.bentosTrack?.('estimate_form_error', { error_type: 'delivery' });
@@ -122,6 +181,8 @@ form.addEventListener('submit', async event => {
       : error instanceof TypeError ? 'We could not connect. Check your connection and try again, or call (678) 571-7028.' : error.message;
     status.textContent = `${message} Your entries are still here.`;
     button.disabled = false;
+    photoInput.disabled = clearPhotos.disabled = false;
+    offerWithoutPhotos();
     sending = false;
   } finally {
     clearTimeout(timer);
