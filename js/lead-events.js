@@ -84,7 +84,8 @@
     }
   }
 
-  const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click']);
+  const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_submitted', 'punch_list_test_success']);
+  const leadServices = new Set(['painting', 'decks_porches', 'hardwood_installation', 'hardwood_refinishing', 'lvp_engineered', 'flooring_other', 'cabinet_painting', 'cabinet_replacement', 'cabinetry', 'kitchen', 'bathroom', 'shower_repair', 'repairs', 'basement', 'home_addition', 'roofing', 'new_construction', 'site_development', 'full_renovation', 'outdoor', 'punch_list', 'not_selected']);
   const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
   const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'other']);
@@ -99,6 +100,7 @@
     if (services.has(details.project_service)) params.project_service = details.project_service;
     if (topics.has(details.interest_topic)) params.interest_topic = details.interest_topic;
     if (event === 'generate_lead' && leadCategories.has(details.lead_category)) params.lead_category = details.lead_category;
+    if (leadServices.has(details.lead_service)) params.lead_service = details.lead_service;
     if (event === 'estimate_form_error' && ['validation', 'delivery'].includes(details.error_type)) params.error_type = details.error_type;
     window.dataLayer.push({ event, ...params });
     if (window.bentosAnalyticsReady && typeof window.gtag === 'function') {
@@ -120,7 +122,8 @@
     const testLabel = name.replace(/[—–-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
     const ownerTest = testLabel.startsWith('SYSTEM TEST NOT A CUSTOMER BENTO QA') && email === 'charlesbgroup@gmail.com';
     window.bentosTrack(ownerTest ? 'quote_test_success' : 'generate_lead', {
-      lead_category: window.bentosLeadCategory?.(form) || 'other'
+      lead_category: window.bentosLeadCategory?.(form) || 'other',
+      lead_service: window.bentosLeadService?.(form)
     });
   };
   document.addEventListener('click', function (event) {
@@ -164,7 +167,8 @@
     return serviceRules.find(([pattern]) => pattern.test(path))?.[1] || '';
   }
 
-  // Prefill only a city that the page itself is about.
+  // Name only a city that the page itself is about. The estimate page offers it
+  // as a choice; the customer confirms where the project is.
   function inferCity(path) {
     if (path === '/remodeling-buckhead-atlanta') return 'buckhead';
     return path.match(/-(canton|roswell|alpharetta|johns-creek|cumming|sandy-springs|milton)-ga$/)?.[1] || '';

@@ -72,10 +72,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function validateForm(data) {
     const errors = [];
-    if (!data.name || data.name.length < 2) errors.push({ field: "client-name", message: "Name too short." });
-    if ((data.email || document.getElementById("contact-preference").value === "Email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.push({ field: "client-email", message: "Invalid address." });
-    if ((data.phone || document.getElementById("contact-preference").value !== "Email") && data.phone.replace(/\D/g, "").length < 7) errors.push({ field: "client-phone", message: "Check phone number." });
-    if (!data.location || data.location.length < 2) errors.push({ field: "location", message: "Required field." });
+    if (!data.name || data.name.length < 2) errors.push({ field: "client-name", message: "Please enter your name." });
+    window.bentosContactErrors(document.getElementById("contact-preference").value, data.phone, data.email)
+      .forEach(([field, message]) => errors.push({ field: `client-${field}`, message }));
+    if (!data.location || data.location.length < 2) errors.push({ field: "location", message: "Please enter the project city or ZIP." });
     return errors;
   }
 
@@ -124,8 +124,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // Never send an empty or unvalidated reply header.
       formData.delete('_replyto');
       if (data.email) formData.set('_replyto', data.email);
-      await sendFormSubmit(form.action, formData);
-      window.bentosTrackQuote?.(form);
+      const accepted = await sendFormSubmit(form.action, formData);
+      // 202 means the spam trap was filled in: never count it as a lead.
+      if (accepted?.status !== 202) window.bentosTrackQuote?.(form);
       markQuoteSuccess();
       formStatus.textContent = "";
       delete formStatus.dataset.state;
@@ -143,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function () {
       btnSubmit.textContent = originalText;
       formStatus.dataset.state = "error";
       formStatus.textContent = err.cause === "timeout"
-        ? "We could not confirm your request. Your entries remain on this page. Please use the call or text buttons below before resubmitting."
+        ? "We could not confirm your request. Your entries remain on this page. Please try again. Sending the same request twice will not create a duplicate. You can also call or text us below."
         : err.cause === "http"
         ? "We could not confirm your request. Your entries remain on this page. Please try again or use the call or text buttons below."
         : "We could not connect. Your entries remain on this page. Check your connection and try again, or use the call or text buttons below.";

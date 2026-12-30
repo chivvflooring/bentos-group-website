@@ -1,3 +1,5 @@
+export { contactErrors } from './contact-rules.js';
+
 export function createSubmissionGuard() {
   let processing = false;
   return {
