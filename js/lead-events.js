@@ -86,8 +86,8 @@
 
   const allowed = new Set(['estimate_cta_click', 'estimate_form_attempt', 'estimate_form_start', 'estimate_form_error', 'generate_lead', 'quote_test_success', 'phone_click', 'text_click', 'email_click', 'interest_signup', 'project_video_play', 'booking_click', 'punch_list_submitted', 'punch_list_test_success', 'estimate_form_accepted']);
   const leadStatuses = new Set(['new', 'returning', 'repeat', 'review']);
-  const leadServices = new Set(['painting', 'decks_porches', 'hardwood_installation', 'hardwood_refinishing', 'lvp_engineered', 'flooring_other', 'cabinet_painting', 'cabinet_replacement', 'cabinetry', 'kitchen', 'bathroom', 'shower_repair', 'repairs', 'basement', 'home_addition', 'roofing', 'new_construction', 'site_development', 'full_renovation', 'outdoor', 'punch_list', 'not_selected']);
-  const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement']);
+  const leadServices = new Set(['painting', 'decks_porches', 'hardwood_installation', 'hardwood_refinishing', 'lvp_engineered', 'flooring_other', 'cabinet_painting', 'cabinet_replacement', 'cabinetry', 'kitchen', 'bathroom', 'shower_repair', 'repairs', 'basement', 'home_addition', 'roofing', 'new_construction', 'site_development', 'full_renovation', 'outdoor', 'exterior_repairs', 'gutters', 'punch_list', 'not_selected']);
+  const services = new Set(['new-construction', 'full-renovation', 'site-development', 'flooring', 'kitchen', 'bathroom', 'painting', 'roofing', 'home-addition', 'decks', 'basement', 'gutters', 'exterior-repairs']);
   const topics = new Set(['new-construction', 'renovations', 'site-development', 'flooring', 'bathrooms', 'kitchens', 'painting', 'decks', 'home-care']);
   const leadCategories = new Set(['new-construction', 'site-development', 'renovations', 'kitchens', 'bathrooms', 'flooring', 'other']);
   window.bentosTrack = function (event, details = {}) {

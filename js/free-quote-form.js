@@ -139,7 +139,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // Never send an empty or unvalidated reply header.
       formData.delete('_replyto');
       if (data.email) formData.set('_replyto', data.email);
-      const accepted = await sendFormSubmit(form.action, formData);
+      const photos = (await window.bentosQuotePhotos?.()) || [];
+      if (photos.length) formStatus.textContent = "Sending your request and photos…";
+      const accepted = await sendFormSubmit(form.action, formData, undefined, photos.length ? 60000 : undefined, photos);
       // 202 means the spam trap was filled in: never count it as a lead.
       if (accepted?.status !== 202) window.bentosTrackQuote?.(form, accepted?.lead);
       markQuoteSuccess();
