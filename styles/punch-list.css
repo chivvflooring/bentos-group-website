@@ -2,3 +2,6 @@
 #repair-photos { max-width: 100%; }
 #clear-photos { min-height: 44px; margin-top: 8px; padding: 6px 12px; font: inherit; }
 #photo-status { color: inherit; }
+
+.contact-error { display: block; margin-top: 6px; color: #9c2929; font-weight: 700; }
+#send-without-photos { display: block; min-height: 44px; margin-top: 12px; padding: 8px 14px; font: inherit; font-weight: 700; }
