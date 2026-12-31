@@ -57,3 +57,12 @@ test('price calculator multiplies size by the published range', () => {
     w.close();
   }
 });
+test('every service page links to the Alpharetta homeowner services', () => {
+  for (const file of fs.readdirSync('.').filter((f) => f.endsWith('.html'))) {
+    const html = fs.readFileSync(file, 'utf8');
+    if (!html.includes('class="service-links"')) continue;
+    const links = [...new JSDOM(html).window.document.querySelectorAll('.service-links a')].map((a) => a.getAttribute('href'));
+    assert.equal(links.length, 24, file);
+    for (const href of links) assert.ok(fs.existsSync(`${href.slice(1)}.html`), href);
+  }
+});
