@@ -11,7 +11,8 @@ const guides = [
 const services = [
   ['trim-carpentry-alpharetta-ga', 'Handyman / Repair'], ['tile-repair-restoration-alpharetta-ga', 'Handyman / Repair'],
   ['home-additions-alpharetta-ga', 'Home Addition'], ['countertops-alpharetta-ga', 'Kitchen Remodeling'],
-  ['framing-alpharetta-ga', 'Handyman / Repair'],
+  ['framing-alpharetta-ga', 'Handyman / Repair'], ['flooring-contractor-alpharetta-ga', 'Flooring'],
+  ['marble-bathroom-installation-alpharetta-ga', 'Bathroom Remodeling'], ['organic-floor-refinishing-alpharetta-ga', 'Flooring'],
 ];
 for (const [slug, value] of [...guides, ...services]) {
   test(`${slug} is indexable, linked, sourced and leads to a prefilled quote`, () => {
@@ -25,8 +26,9 @@ for (const [slug, value] of [...guides, ...services]) {
     for (const from of ['index.html', 'services.html', 'service-areas.html']) assert.ok(fs.readFileSync(from, 'utf8').includes(`href="/${slug}"`), from);
     // Prices are third-party ranges, labelled as such and linked to their source.
     const note = d.querySelector('.price-note');
-    assert.match(note.textContent, /not Bento’s Group prices/);
-    assert.match(note.querySelector('a').href, /^https:\/\/(homeguide|www\.angi)\.com\//);
+    if (slug === 'organic-floor-refinishing-alpharetta-ga') assert.equal(note, null); // points to the price guide instead
+    else assert.match(note.textContent, /not Bento’s Group prices/);
+    if (note) assert.match(note.querySelector('a').href, /^https:\/\/(homeguide|www\.angi)\.com\//);
     for (const a of d.querySelectorAll('main a[href^="/"]:not([href^="/free-quote"])')) assert.ok(fs.existsSync(`${a.getAttribute('href').slice(1)}.html`), a.href);
     const form = new JSDOM(fs.readFileSync('free-quote.html', 'utf8'), { url: d.querySelector('.hub-actions a').href, runScripts: 'outside-only' });
     for (const script of form.window.document.querySelectorAll('script:not([src])')) form.window.eval(script.textContent);
@@ -41,7 +43,7 @@ test('kitchen, bathroom, basement and addition pages say who holds the license',
   }
 });
 test('price calculator multiplies size by the published range', () => {
-  for (const slug of ['basement-finishing-cost-alpharetta-ga', 'hardwood-floor-refinishing-cost', 'house-painting-cost-alpharetta-ga', 'cabinet-countertop-cost', 'deck-cost-alpharetta-ga', 'countertops-alpharetta-ga', 'framing-alpharetta-ga', 'home-additions-alpharetta-ga', 'trim-carpentry-alpharetta-ga']) {
+  for (const slug of ['basement-finishing-cost-alpharetta-ga', 'hardwood-floor-refinishing-cost', 'house-painting-cost-alpharetta-ga', 'cabinet-countertop-cost', 'deck-cost-alpharetta-ga', 'countertops-alpharetta-ga', 'framing-alpharetta-ga', 'marble-bathroom-installation-alpharetta-ga', 'home-additions-alpharetta-ga', 'trim-carpentry-alpharetta-ga']) {
     const html = fs.readFileSync(`${slug}.html`, 'utf8');
     assert.ok(html.includes('./js/cost-calculator.js'), slug);
     const w = new JSDOM(html, { runScripts: 'outside-only' }).window;
