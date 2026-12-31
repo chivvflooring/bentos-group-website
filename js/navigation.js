@@ -15,9 +15,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Expose the homeowner repair funnel across pages without changing its production URL.
-    if (navList && !navList.querySelector('[href*="homecare-membership"]')) {
+    if (navList && !navList.querySelector('[href*="punch-list"]')) {
         const punchListItem = document.createElement("li");
-        punchListItem.innerHTML = '<a href="./homecare-membership.html" class="button" id="menu-punch-list">Punch List</a>';
+        punchListItem.innerHTML = '<a href="/punch-list" class="button" id="menu-punch-list">Punch List</a>';
         navList.insertBefore(punchListItem, moreMenu || null);
     }
 
