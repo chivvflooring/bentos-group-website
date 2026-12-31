@@ -10,7 +10,8 @@ const guides = [
 ];
 const services = [
   ['trim-carpentry-alpharetta-ga', 'Handyman / Repair'], ['tile-repair-restoration-alpharetta-ga', 'Handyman / Repair'],
-  ['home-additions-alpharetta-ga', 'Home Addition'],
+  ['home-additions-alpharetta-ga', 'Home Addition'], ['countertops-alpharetta-ga', 'Kitchen Remodeling'],
+  ['framing-alpharetta-ga', 'Handyman / Repair'],
 ];
 for (const [slug, value] of [...guides, ...services]) {
   test(`${slug} is indexable, linked, sourced and leads to a prefilled quote`, () => {
@@ -35,12 +36,12 @@ for (const [slug, value] of [...guides, ...services]) {
   });
 }
 test('kitchen, bathroom, basement and addition pages say who holds the license', () => {
-  for (const slug of ['kitchen-remodel-cost-alpharetta-ga', 'bathroom-remodel-cost-alpharetta-ga', 'basement-finishing-cost-alpharetta-ga', 'home-additions-alpharetta-ga']) {
+  for (const slug of ['kitchen-remodel-cost-alpharetta-ga', 'bathroom-remodel-cost-alpharetta-ga', 'basement-finishing-cost-alpharetta-ga', 'home-additions-alpharetta-ga', 'framing-alpharetta-ga', 'basement-finishing-alpharetta-ga']) {
     assert.match(fs.readFileSync(`${slug}.html`, 'utf8'), /is not a licensed general contractor/, slug);
   }
 });
 test('price calculator multiplies size by the published range', () => {
-  for (const slug of ['basement-finishing-cost-alpharetta-ga', 'hardwood-floor-refinishing-cost', 'house-painting-cost-alpharetta-ga', 'cabinet-countertop-cost', 'deck-cost-alpharetta-ga']) {
+  for (const slug of ['basement-finishing-cost-alpharetta-ga', 'hardwood-floor-refinishing-cost', 'house-painting-cost-alpharetta-ga', 'cabinet-countertop-cost', 'deck-cost-alpharetta-ga', 'countertops-alpharetta-ga', 'framing-alpharetta-ga', 'home-additions-alpharetta-ga', 'trim-carpentry-alpharetta-ga']) {
     const html = fs.readFileSync(`${slug}.html`, 'utf8');
     assert.ok(html.includes('./js/cost-calculator.js'), slug);
     const w = new JSDOM(html, { runScripts: 'outside-only' }).window;
