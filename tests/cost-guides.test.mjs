@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 const guides = [
   ['kitchen-remodel-cost-alpharetta-ga', 'Kitchen Remodeling'], ['cabinet-countertop-cost', 'Kitchen Remodeling'],
   ['bathroom-remodel-cost-alpharetta-ga', 'Bathroom Remodeling'], ['basement-finishing-cost-alpharetta-ga', 'Basement Remodeling'],
-  ['hardwood-floor-refinishing-cost', 'Flooring'], ['house-painting-cost-alpharetta-ga', 'painting'],
+  ['hardwood-floor-refinishing-cost', 'Flooring'], ['house-painting-cost-alpharetta-ga', 'painting'], ['deck-cost-alpharetta-ga', 'Decks & Porches'],
 ];
 const services = [
   ['trim-carpentry-alpharetta-ga', 'Handyman / Repair'], ['tile-repair-restoration-alpharetta-ga', 'Handyman / Repair'],
@@ -37,5 +37,20 @@ for (const [slug, value] of [...guides, ...services]) {
 test('kitchen, bathroom, basement and addition pages say who holds the license', () => {
   for (const slug of ['kitchen-remodel-cost-alpharetta-ga', 'bathroom-remodel-cost-alpharetta-ga', 'basement-finishing-cost-alpharetta-ga', 'home-additions-alpharetta-ga']) {
     assert.match(fs.readFileSync(`${slug}.html`, 'utf8'), /is not a licensed general contractor/, slug);
+  }
+});
+test('price calculator multiplies size by the published range', () => {
+  for (const slug of ['basement-finishing-cost-alpharetta-ga', 'hardwood-floor-refinishing-cost', 'house-painting-cost-alpharetta-ga', 'cabinet-countertop-cost', 'deck-cost-alpharetta-ga']) {
+    const html = fs.readFileSync(`${slug}.html`, 'utf8');
+    assert.ok(html.includes('./js/cost-calculator.js'), slug);
+    const w = new JSDOM(html, { runScripts: 'outside-only' }).window;
+    w.eval(fs.readFileSync('js/cost-calculator.js', 'utf8'));
+    const size = w.document.querySelector('#calc-size'), option = w.document.querySelector('#calc-type').selectedOptions[0];
+    size.value = '100'; size.dispatchEvent(new w.Event('input'));
+    const money = (n) => '$' + Math.round(n * 100).toLocaleString('en-US');
+    assert.equal(w.document.querySelector('.calc-result').textContent, `${money(option.dataset.low)} to ${money(option.dataset.high)}`);
+    size.value = ''; size.dispatchEvent(new w.Event('input'));
+    assert.match(w.document.querySelector('.calc-result').textContent, /Enter a size/);
+    w.close();
   }
 });
