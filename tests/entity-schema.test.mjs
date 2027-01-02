@@ -50,3 +50,15 @@ test('about page publishes one factual, crawlable business identity', async () =
   assert.ok(organization.areaServed.every(place => place.name), 'areaServed entries need names');
   assert.match(html, /Bento's Group is not a licensed general contractor\./);
 });
+
+test('the public business address is the same everywhere and no retired address appears', async () => {
+  for (const file of ['about-us.html', 'index.html']) {
+    const html = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+    const organization = jsonLdBlocks(html).find(block =>
+      block['@id'] === 'https://bentos-group.com/#organization'
+    );
+    assert.equal(organization.address.streetAddress, '910 Deerfield Crossing Dr', file);
+    assert.equal(organization.address.postalCode, '30004', file);
+    assert.doesNotMatch(html, /Jamestown|Warrensville/, file);
+  }
+});
