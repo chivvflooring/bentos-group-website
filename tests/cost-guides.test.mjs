@@ -29,7 +29,7 @@ for (const [slug, value] of [...guides, ...services]) {
     if (slug === 'organic-floor-refinishing-alpharetta-ga') assert.equal(note, null); // points to the price guide instead
     else assert.match(note.textContent, /not Bento’s Group prices/);
     if (note) assert.match(note.querySelector('a').href, /^https:\/\/(homeguide|www\.angi)\.com\//);
-    for (const a of d.querySelectorAll('main a[href^="/"]:not([href^="/free-quote"])')) assert.ok(fs.existsSync(`${a.getAttribute('href').slice(1)}.html`), a.href);
+    for (const a of d.querySelectorAll('main a[href^="/"]:not([href^="/free-quote"])')) assert.ok(fs.existsSync(`${a.pathname.slice(1)}.html`), a.href);
     const form = new JSDOM(fs.readFileSync('free-quote.html', 'utf8'), { url: d.querySelector('.hub-actions a').href, runScripts: 'outside-only' });
     for (const script of form.window.document.querySelectorAll('script:not([src])')) form.window.eval(script.textContent);
     assert.equal(form.window.document.querySelector('input[name="Service"]:checked').value, value);
