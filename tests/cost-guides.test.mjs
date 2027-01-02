@@ -62,7 +62,7 @@ test('every service page links to the Alpharetta homeowner services', () => {
     const html = fs.readFileSync(file, 'utf8');
     if (!html.includes('class="service-links"')) continue;
     const links = [...new JSDOM(html).window.document.querySelectorAll('.service-links a')].map((a) => a.getAttribute('href'));
-    assert.equal(links.length, 24, file);
+    assert.equal(links.length, 25, file);
     for (const href of links) assert.ok(fs.existsSync(`${href.slice(1)}.html`), href);
   }
 });
